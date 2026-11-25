@@ -1,0 +1,2162 @@
+<!doctype html>
+<html lang="uk">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Застілля — Книга домашніх рецептів</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+              serif: ['"Playfair Display"', 'Georgia', 'serif'],
+            },
+            colors: {
+              linen: {
+                50: '#FDFBF7',
+                100: '#FAF5EC',
+                200: '#F1E8D9',
+                300: '#E4D5BE',
+              },
+              terracotta: {
+                50: '#FDF3F0',
+                100: '#FBE3DC',
+                200: '#F5C4B6',
+                400: '#E27457',
+                500: '#CC5538',
+                600: '#B24328',
+                700: '#91341E',
+              },
+              olive: {
+                50: '#F4F6F0',
+                100: '#E5EBD9',
+                200: '#CCD7B5',
+                500: '#6B7F4B',
+                600: '#55673A',
+                700: '#42502C',
+              },
+              espresso: {
+                600: '#77655B',
+                700: '#5A4A42',
+                800: '#3D302A',
+                900: '#261E1A',
+              },
+            },
+            boxShadow: {
+              soft: '0 4px 20px -2px rgba(38, 30, 26, 0.06)',
+              card: '0 10px 28px -6px rgba(38, 30, 26, 0.08)',
+              nav: '0 -4px 24px -4px rgba(38, 30, 26, 0.08)',
+            },
+          },
+        },
+      };
+    </script>
+    <style>
+      html {
+        scroll-behavior: smooth;
+        -webkit-tap-highlight-color: transparent;
+      }
+      body {
+        background-color: #fdfbf7;
+        color: #261e1a;
+      }
+      .no-scrollbar::-webkit-scrollbar {
+        display: none;
+      }
+      .no-scrollbar {
+        -ms-overflow-style: none;
+        scrollbar-width: none;
+      }
+      @keyframes fadeSlideUp {
+        from {
+          opacity: 0;
+          transform: translateY(10px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+      .animate-fade-up {
+        animation: fadeSlideUp 0.28s ease-out forwards;
+      }
+      .pb-safe {
+        padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+      }
+    </style>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  </head>
+  <body class="bg-linen-50 text-espresso-900 antialiased selection:bg-terracotta-100 selection:text-terracotta-700">
+    <div id="root"></div>
+
+    <script type="text/babel">
+      const { useState, useEffect, useMemo, useRef } = React;
+
+      /* ================= ОБГОРТКА ДЛЯ ІКОНОК LUCIDE ================= */
+      function Icon({ name, className = 'h-5 w-5', strokeWidth = 2, fill = 'none' }) {
+        const ref = useRef(null);
+        useEffect(() => {
+          const el = ref.current;
+          if (!el || !window.lucide) return;
+          el.innerHTML = '';
+          const def =
+            window.lucide[name] || (window.lucide.icons && window.lucide.icons[name]);
+          if (def && typeof window.lucide.createElement === 'function') {
+            const svg = window.lucide.createElement(def);
+            svg.setAttribute('class', className);
+            svg.setAttribute('stroke-width', String(strokeWidth));
+            if (fill && fill !== 'none') svg.setAttribute('fill', fill);
+            el.appendChild(svg);
+          }
+        }, [name, className, strokeWidth, fill]);
+
+        return <span ref={ref} className="inline-flex shrink-0 items-center justify-center" aria-hidden="true" />;
+      }
+
+      /* ================= ДАНІ ТА УТИЛІТИ ================= */
+      const CATEGORIES = [
+        { id: 'all', label: 'Усі' },
+        { id: 'Сніданки', label: 'Сніданки' },
+        { id: 'Перші страви', label: 'Перші страви' },
+        { id: 'Основні страви', label: 'Основні страви' },
+        { id: 'Салати', label: 'Салати' },
+        { id: 'Випічка та десерти', label: 'Випічка та десерти' },
+        { id: 'Святковий стіл', label: 'Святковий стіл' },
+      ];
+
+      const DIFFICULTIES = ['Легко', 'Середньо', 'Складно'];
+      const UNITS = [
+        'г', 'кг', 'мл', 'л', 'шт.', 'ст. л.', 'ч. л.', 'за смаком',
+      ];
+
+      const CATEGORY_THEMES = {
+        Сніданки: {
+          gradient: 'from-[#E5A94E] via-[#CA832C] to-[#8C5318]',
+          badgeBg: 'bg-yellow-50 text-amber-800 border-amber-200',
+          icon: 'Coffee',
+        },
+        'Перші страви': {
+          gradient: 'from-[#D45B3F] via-[#B83B28] to-[#7D2419]',
+          badgeBg: 'bg-terracotta-50 text-terracotta-700 border-terracotta-200',
+          icon: 'Soup',
+        },
+        'Основні страви': {
+          gradient: 'from-[#C97B3A] via-[#A65A26] to-[#6E3917]',
+          badgeBg: 'bg-amber-50 text-amber-800 border-amber-200',
+          icon: 'Utensils',
+        },
+        Салати: {
+          gradient: 'from-[#7B9654] via-[#5B743B] to-[#3A4D25]',
+          badgeBg: 'bg-olive-50 text-olive-700 border-olive-200',
+          icon: 'Salad',
+        },
+        'Випічка та десерти': {
+          gradient: 'from-[#BA6B57] via-[#8F4A3B] to-[#5B2D24]',
+          badgeBg: 'bg-rose-50 text-rose-800 border-rose-200',
+          icon: 'CakeSlice',
+        },
+        'Святковий стіл': {
+          gradient: 'from-[#9E5A40] via-[#7A3F2B] to-[#4A2519]',
+          badgeBg: 'bg-orange-50 text-orange-800 border-orange-200',
+          icon: 'Sparkles',
+        },
+      };
+
+      const INITIAL_RECIPES = [
+        {
+          id: 'recipe-borshch',
+          title: 'Український червоний борщ',
+          category: 'Перші страви',
+          description:
+            'Наваристий, яскраво-рубіновий домашній борщ на свинячих реберцях із запеченим буряком, ароматною засмажкою та свіжою зеленню.',
+          image:
+            'https://images.unsplash.com/photo-1603105037880-880cd4edfb0d?auto=format&fit=crop&w=1000&q=80',
+          cookTime: 95,
+          servings: 6,
+          calories: 290,
+          difficulty: 'Середньо',
+          isFavorite: true,
+          isFestive: false,
+          tags: ['традиційне', 'обід', 'сімейне'],
+          notes:
+            'Щоб борщ зберіг насичений рубіновий колір, додайте 1 ст. л. яблучного оцту або лимонного соку під час тушкування буряка. Найсмачніший наступного дня!',
+          ingredients: [
+            { id: 'b-1', name: 'Свинячі реберця', amount: '600', unit: 'г' },
+            { id: 'b-2', name: 'Буряк середній', amount: '2', unit: 'шт.' },
+            { id: 'b-3', name: 'Картопля', amount: '4', unit: 'шт.' },
+            { id: 'b-4', name: 'Капуста білокачанна', amount: '300', unit: 'г' },
+            { id: 'b-5', name: 'Морква', amount: '1', unit: 'шт.' },
+            { id: 'b-6', name: 'Цибуля ріпчаста', amount: '1', unit: 'шт.' },
+            { id: 'b-7', name: 'Томатна паста', amount: '2', unit: 'ст. л.' },
+            { id: 'b-8', name: 'Часник (зубчики)', amount: '3', unit: 'шт.' },
+            { id: 'b-9', name: 'Олія соняшникова', amount: '2', unit: 'ст. л.' },
+            { id: 'b-10', name: 'Оцет яблучний', amount: '1', unit: 'ст. л.' },
+            { id: 'b-11', name: 'Сметана та кріп для подачі', amount: '', unit: 'за смаком' },
+            { id: 'b-12', name: 'Сіль, перець, лавровий лист', amount: '', unit: 'за смаком' },
+          ],
+          steps: [
+            { id: 'bs-1', text: 'Залийте реберця 2,5 л холодної води, доведіть до кипіння, зніміть піну та варіть на малому вогні 45 хвилин до м’якості м’яса.', timerMinutes: 45 },
+            { id: 'bs-2', text: 'Наріжте картоплю кубиками, нашаткуйте капусту. Натріть буряк та моркву на грубій тертці, дрібно наріжте цибулю.', timerMinutes: 0 },
+            { id: 'bs-3', text: 'На розігрітій олії обсмажте цибулю та моркву 5 хвилин, додайте буряк, томатну пасту, яблучний оцет і тушкуйте під кришкою ще 12 хвилин.', timerMinutes: 12 },
+            { id: 'bs-4', text: 'Додайте картоплю в киплячий бульйон і варіть 10 хвилин. Потім покладіть капусту та бурякову засмажку.', timerMinutes: 10 },
+            { id: 'bs-5', text: 'Варіть борщ на слабкому вогні ще 15 хвилин. Наприкінці додайте розтертий часник, лавровий лист, сіль і перець. Дайте настоятися 15 хвилин під кришкою.', timerMinutes: 15 },
+          ],
+          createdAt: '2026-11-10T10:00:00.000Z',
+        },
+        {
+          id: 'recipe-syrnyky',
+          title: 'Сирники з ваніллю та родзинками',
+          category: 'Сніданки',
+          description:
+            'Ніжні, пухкі домашні сирники із золотистою скоринкою, легкою ванільною ноткою та солодкими родзинками — ідеальний ранок вихідного дня.',
+          image:
+            'https://images.unsplash.com/photo-1528207776546-365bb710ee93?auto=format&fit=crop&w=1000&q=80',
+          cookTime: 25,
+          servings: 3,
+          calories: 340,
+          difficulty: 'Легко',
+          isFavorite: true,
+          isFestive: false,
+          tags: ['сніданок', 'швидко', 'дітям'],
+          notes:
+            'Головний секрет ідеальних сирників — сухий кисломолочний сир (жирністю 9%). Якщо сир вологий, відтисніть його через марлю, інакше знадобиться забагато борошна.',
+          ingredients: [
+            { id: 's-1', name: 'Кисломолочний сир 9%', amount: '450', unit: 'г' },
+            { id: 's-2', name: 'Яйце куряче (жовток)', amount: '1', unit: 'шт.' },
+            { id: 's-3', name: 'Цукор', amount: '3', unit: 'ст. л.' },
+            { id: 's-4', name: 'Ванільний цукор', amount: '1', unit: 'ч. л.' },
+            { id: 's-5', name: 'Борошно пшеничне (+ для панірування)', amount: '3', unit: 'ст. л.' },
+            { id: 's-6', name: 'Родзинки світлі', amount: '50', unit: 'г' },
+            { id: 's-7', name: 'Сіль', amount: '', unit: 'за смаком' },
+            { id: 's-8', name: 'Олія або масло гхі для смаження', amount: '2', unit: 'ст. л.' },
+          ],
+          steps: [
+            { id: 'ss-1', text: 'Залийте родзинки гарячою водою на 5 хвилин, потім злийте воду та обсушіть паперовим рушником.', timerMinutes: 5 },
+            { id: 'ss-2', text: 'Розітріть сир виделкою або перетріть через сито. Додайте жовток, цукор, ванільний цукор, дрібку солі та ретельно перемішайте.', timerMinutes: 0 },
+            { id: 'ss-3', text: 'Всипте борошно та родзинки, замісіть ніжну однорідну масу. Сформуйте рівні шайбочки, обвалявши в борошні.', timerMinutes: 0 },
+            { id: 'ss-4', text: 'Смажте на середньо-малому вогні по 3–4 хвилини з кожного боку до рум’яної скоринки. Подавайте теплими зі сметаною, медом або ягодами.', timerMinutes: 7 },
+          ],
+          createdAt: '2026-11-12T08:30:00.000Z',
+        },
+        {
+          id: 'recipe-olivier',
+          title: 'Святковий салат «Олів’є»',
+          category: 'Салати',
+          description:
+            'Класичний улюблений салат українського застілля з запеченими овочами, ніжною курячою грудкою, хрусткими маринованими огірками та зеленим горошком.',
+          image:
+            'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=1000&q=80',
+          cookTime: 50,
+          servings: 6,
+          calories: 315,
+          difficulty: 'Легко',
+          isFavorite: false,
+          isFestive: true,
+          tags: ['святкове', 'салат', 'класика'],
+          notes:
+            'Замість варіння спробуйте запекти картоплю та моркву у фользі при 190°C — овочі не вбирають зайву воду, а смак салату стає значно яскравішим.',
+          ingredients: [
+            { id: 'o-1', name: 'Куряче філе відварене або запечене', amount: '350', unit: 'г' },
+            { id: 'o-2', name: 'Картопля', amount: '4', unit: 'шт.' },
+            { id: 'o-3', name: 'Морква', amount: '2', unit: 'шт.' },
+            { id: 'o-4', name: 'Яйця курячі', amount: '4', unit: 'шт.' },
+            { id: 'o-5', name: 'Огірки мариновані або квашені', amount: '4', unit: 'шт.' },
+            { id: 'o-6', name: 'Зелений горошок консервований', amount: '200', unit: 'г' },
+            { id: 'o-7', name: 'Цибуля зелена', amount: '40', unit: 'г' },
+            { id: 'o-8', name: 'Майонез домашній або сметана з гірчицею', amount: '150', unit: 'г' },
+            { id: 'o-9', name: 'Сіль та свіжомелений перець', amount: '', unit: 'за смаком' },
+          ],
+          steps: [
+            { id: 'os-1', text: 'Відваріть або запечіть картоплю та моркву в шкірці до готовності (близько 30 хвилин). Повністю охолодіть перед нарізанням.', timerMinutes: 30 },
+            { id: 'os-2', text: 'Зваріть яйця круто (10 хвилин після закипання), охолодіть у крижаній воді та очистіть.', timerMinutes: 10 },
+            { id: 'os-3', text: 'Наріжте картоплю, моркву, яйця, куряче філе та огірки дрібними однаковими кубиками.', timerMinutes: 0 },
+            { id: 'os-4', text: 'Додайте зелений горошок без рідини та дрібно нарізану зелену цибулю. Заправте перед подачею, посоліть і поперчіть за смаком.', timerMinutes: 0 },
+          ],
+          createdAt: '2026-11-15T14:20:00.000Z',
+        },
+        {
+          id: 'recipe-medivnyk',
+          title: 'Медівник зі сметанним кремом',
+          category: 'Випічка та десерти',
+          description:
+            'Запашний багатошаровий торт із тоненьких медових коржів, які тануть у роті завдяки ніжному крему з густої домашньої сметани та вершків.',
+          image:
+            'https://images.unsplash.com/photo-1578985545062-69928b1d9587?auto=format&fit=crop&w=1000&q=80',
+          cookTime: 85,
+          servings: 8,
+          calories: 420,
+          difficulty: 'Складно',
+          isFavorite: true,
+          isFestive: true,
+          tags: ['святкове', 'торт', 'випічка'],
+          notes:
+            'Торт потребує щонайменше 6–8 годин у холодильнику, щоб коржі повністю просочилися кремом. Для легкої кислинки можна додати шар чорносливу або вишні.',
+          ingredients: [
+            { id: 'm-1', name: 'Мед натуральний (гречаний або квітковий)', amount: '120', unit: 'г' },
+            { id: 'm-2', name: 'Масло вершкове 82%', amount: '100', unit: 'г' },
+            { id: 'm-3', name: 'Цукор (у тісто)', amount: '150', unit: 'г' },
+            { id: 'm-4', name: 'Яйця курячі', amount: '2', unit: 'шт.' },
+            { id: 'm-5', name: 'Сода харчова', amount: '1.5', unit: 'ч. л.' },
+            { id: 'm-6', name: 'Борошно пшеничне', amount: '420', unit: 'г' },
+            { id: 'm-7', name: 'Сметана 25–30% для крему', amount: '600', unit: 'г' },
+            { id: 'm-8', name: 'Цукрова пудра (у крем)', amount: '130', unit: 'г' },
+            { id: 'm-9', name: 'Ванільний екстракт або цукор', amount: '1', unit: 'ч. л.' },
+          ],
+          steps: [
+            { id: 'ms-1', text: 'У сотейнику розтопіть вершкове масло з медом і цукром. Зніміть з вогню та вмішайте соду — маса спіниться і стане карамельного відтінку.', timerMinutes: 5 },
+            { id: 'ms-2', text: 'Трохи охолодіть суміш, швидко вмішайте яйця, а потім поступово всипте борошно. Замісіть м’яке тісто й поділіть на 8 рівних кульок.', timerMinutes: 0 },
+            { id: 'ms-3', text: 'Розкачайте кожну кульку тонко на пергаменті, виріжте коло діаметром 20–22 см та випікайте при 180°C по 4–5 хвилин до золотистості.', timerMinutes: 5 },
+            { id: 'ms-4', text: 'Збийте охолоджену густу сметану з цукровою пудрою та ваніллю протягом 3–4 хвилин до пишності.', timerMinutes: 4 },
+            { id: 'ms-5', text: 'Перемастіть коржі кремом, обсипте крихтою з обрізків та поставте торт у холодильник на ніч для просочення.', timerMinutes: 0 },
+          ],
+          createdAt: '2026-11-18T16:45:00.000Z',
+        },
+      ];
+
+      const INITIAL_FEAST_MENU = {
+        title: 'Недільне сімейне застілля',
+        date: '',
+        guests: 6,
+        items: [
+          { recipeId: 'recipe-borshch', servings: 6 },
+          { recipeId: 'recipe-olivier', servings: 6 },
+          { recipeId: 'recipe-medivnyk', servings: 8 },
+        ],
+      };
+
+      function normalizeSavedRecipes(saved) {
+        if (!Array.isArray(saved)) return INITIAL_RECIPES;
+        const map = new Map(INITIAL_RECIPES.map((r) => [r.id, r]));
+        return saved.map((r) => {
+          let category = r.category;
+          if (category === 'Десерти' || category === 'Випічка') category = 'Випічка та десерти';
+          const base = map.get(r.id);
+          const normalizedIngredients = (r.ingredients || []).map((ing) => ({
+            ...ing,
+            unit: ing.unit === 'шт' ? 'шт.' : ing.unit,
+          }));
+          return {
+            ...r,
+            category,
+            ingredients: normalizedIngredients,
+            calories: r.calories !== undefined ? r.calories : base?.calories ?? '',
+            isFestive: r.isFestive !== undefined ? r.isFestive : base?.isFestive ?? (r.tags || []).includes('святкове'),
+          };
+        });
+      }
+
+      function useLocalStorage(key, initialValue) {
+        const [val, setVal] = useState(() => {
+          try {
+            const raw = window.localStorage.getItem(key);
+            return raw !== null ? JSON.parse(raw) : initialValue;
+          } catch {
+            return initialValue;
+          }
+        });
+        useEffect(() => {
+          try {
+            window.localStorage.setItem(key, JSON.stringify(val));
+          } catch {}
+        }, [key, val]);
+        return [val, setVal];
+      }
+
+      function pluralize(count, forms) {
+        const abs = Math.abs(Number(count) || 0);
+        const mod100 = abs % 100;
+        const mod10 = abs % 10;
+        if (mod100 > 10 && mod100 < 20) return forms[2];
+        if (mod10 === 1) return forms[0];
+        if (mod10 >= 2 && mod10 <= 4) return forms[1];
+        return forms[2];
+      }
+
+      function formatCookTime(minutes) {
+        const total = Math.max(0, Math.round(Number(minutes) || 0));
+        if (!total) return '—';
+        if (total < 60) return `${total} хв`;
+        const h = Math.floor(total / 60);
+        const m = total % 60;
+        return m > 0 ? `${h} год ${m} хв` : `${h} год`;
+      }
+
+      function parseAmount(raw) {
+        if (raw === null || raw === undefined) return null;
+        const str = String(raw).trim().replace(',', '.');
+        if (!str) return null;
+        if (/^\d+\s*\/\s*\d+$/.test(str)) {
+          const [n, d] = str.split('/').map(Number);
+          return d ? n / d : null;
+        }
+        const parsed = Number(str);
+        return Number.isFinite(parsed) ? parsed : null;
+      }
+
+      function formatNumber(num) {
+        if (!Number.isFinite(num)) return '';
+        if (Math.abs(num - Math.round(num)) < 0.01) return String(Math.round(num));
+        return String(Math.round(num * 10) / 10).replace('.', ',');
+      }
+
+      function scaleIngredientAmount(amount, baseServings, targetServings) {
+        const num = parseAmount(amount);
+        if (num === null) return amount || '';
+        const ratio = (Number(targetServings) || 1) / (Number(baseServings) || 1);
+        return formatNumber(num * ratio);
+      }
+
+      function normalizeUnitForMerge(unitRaw, numericValue) {
+        const unit = (unitRaw || '').trim().toLowerCase();
+        if (unit === 'г' || unit === 'гр' || unit === 'гр.') return { group: 'weight_g', unitLabel: 'г', value: numericValue };
+        if (unit === 'кг') return { group: 'weight_g', unitLabel: 'г', value: numericValue !== null ? numericValue * 1000 : null };
+        if (unit === 'мл') return { group: 'volume_ml', unitLabel: 'мл', value: numericValue };
+        if (unit === 'л') return { group: 'volume_ml', unitLabel: 'мл', value: numericValue !== null ? numericValue * 1000 : null };
+        const cleanLabel = unit === 'шт' ? 'шт.' : (unitRaw || '').trim();
+        return { group: `unit_${cleanLabel.toLowerCase()}`, unitLabel: cleanLabel, value: numericValue };
+      }
+
+      function buildUnifiedShoppingList(feastItems = [], recipes = [], recipeShoppingEntries = []) {
+        const map = new Map();
+        const addIng = (ing, ratio, sourceTitle) => {
+          const cleanName = (ing.name || '').trim();
+          if (!cleanName) return;
+          const rawNum = parseAmount(ing.amount);
+          const scaledNum = rawNum !== null ? rawNum * ratio : null;
+          const norm = normalizeUnitForMerge(ing.unit, scaledNum);
+          const key = `${cleanName.toLowerCase()}__${norm.group}`;
+          if (map.has(key)) {
+            const ex = map.get(key);
+            if (ex.numericValue !== null && norm.value !== null) ex.numericValue += norm.value;
+            else if (norm.value !== null) ex.numericValue = norm.value;
+            if (sourceTitle && !ex.sources.includes(sourceTitle)) ex.sources.push(sourceTitle);
+          } else {
+            map.set(key, {
+              key,
+              name: cleanName,
+              group: norm.group,
+              unitLabel: norm.unitLabel,
+              numericValue: norm.value,
+              rawAmount: scaledNum === null ? ing.amount || '' : '',
+              sources: sourceTitle ? [sourceTitle] : [],
+            });
+          }
+        };
+
+        const processedFeastIds = new Set();
+        feastItems.forEach((entry) => {
+          const recipe = recipes.find((r) => r.id === entry.recipeId);
+          if (!recipe) return;
+          processedFeastIds.add(recipe.id);
+          const ratio = (Number(entry.servings) || recipe.servings) / (Number(recipe.servings) || 1);
+          (recipe.ingredients || []).forEach((ing) => addIng(ing, ratio, recipe.title));
+        });
+
+        recipeShoppingEntries.forEach((entry) => {
+          if (entry.recipeId && processedFeastIds.has(entry.recipeId)) return;
+          const live = entry.recipeId ? recipes.find((r) => r.id === entry.recipeId) : null;
+          if (live && entry.useAllIngredients) {
+            const ratio = (Number(entry.servings) || live.servings) / (Number(live.servings) || 1);
+            (live.ingredients || []).forEach((ing) => addIng(ing, ratio, live.title));
+          } else if (Array.isArray(entry.ingredients)) {
+            entry.ingredients.forEach((ing) => addIng(ing, 1, entry.recipeTitle || live?.title || ''));
+          }
+        });
+
+        return Array.from(map.values()).map((item) => {
+          let displayAmount = item.rawAmount || '';
+          let unit = item.unitLabel || '';
+          if (item.numericValue !== null) {
+            if (item.group === 'weight_g' && item.numericValue >= 1000) {
+              displayAmount = formatNumber(item.numericValue / 1000); unit = 'кг';
+            } else if (item.group === 'volume_ml' && item.numericValue >= 1000) {
+              displayAmount = formatNumber(item.numericValue / 1000); unit = 'л';
+            } else {
+              displayAmount = formatNumber(item.numericValue);
+            }
+          }
+          return { key: item.key, name: item.name, unit, displayAmount, sources: item.sources };
+        });
+      }
+
+      function getLocalStorageUsageKb() {
+        try {
+          let bytes = 0;
+          for (let i = 0; i < window.localStorage.length; i += 1) {
+            const k = window.localStorage.key(i);
+            if (k && k.startsWith('zastillia_')) bytes += (k.length + (window.localStorage.getItem(k) || '').length) * 2;
+          }
+          return Math.max(1, Math.round(bytes / 1024));
+        } catch { return 0; }
+      }
+
+      function estimateBase64Kb(dataUrl) {
+        if (!dataUrl || typeof dataUrl !== 'string' || !dataUrl.startsWith('data:')) return 0;
+        return Math.max(1, Math.round((dataUrl.length * 3) / 4 / 1024));
+      }
+
+      function compressImageFile(file, maxWidth = 800, maxKb = 140) {
+        return new Promise((resolve, reject) => {
+          if (!file || !file.type?.startsWith('image/')) {
+            reject(new Error('Оберіть файл зображення (JPG, PNG, WebP).'));
+            return;
+          }
+          const reader = new FileReader();
+          reader.onerror = () => reject(new Error('Не вдалося прочитати файл зображення.'));
+          reader.onload = (e) => {
+            const img = new Image();
+            img.onerror = () => reject(new Error('Файл не є коректним зображенням.'));
+            img.onload = () => {
+              const scale = Math.min(1, maxWidth / Math.max(img.width, img.height));
+              const canvas = document.createElement('canvas');
+              canvas.width = Math.max(1, Math.round(img.width * scale));
+              canvas.height = Math.max(1, Math.round(img.height * scale));
+              const ctx = canvas.getContext('2d');
+              ctx.fillStyle = '#FDFBF7';
+              ctx.fillRect(0, 0, canvas.width, canvas.height);
+              ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+              const qualities = [0.76, 0.64, 0.52, 0.42];
+              let result = canvas.toDataURL('image/jpeg', qualities[0]);
+              for (let i = 1; i < qualities.length; i += 1) {
+                if (estimateBase64Kb(result) <= maxKb) break;
+                result = canvas.toDataURL('image/jpeg', qualities[i]);
+              }
+              resolve(result);
+            };
+            img.src = e.target.result;
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      function playTimerChime() {
+        try {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return;
+          const ctx = new Ctx();
+          [523.25, 659.25, 783.99].forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.value = freq;
+            const t = ctx.currentTime + idx * 0.16;
+            gain.gain.setValueAtTime(0.001, t);
+            gain.gain.exponentialRampToValueAtTime(0.18, t + 0.03);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.55);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(t);
+            osc.stop(t + 0.6);
+          });
+        } catch {}
+      }
+
+      /* ================= КОМПОНЕНТИ ================= */
+      function RecipeCover({ image, title, category, className = 'h-48' }) {
+        const [err, setErr] = useState(false);
+        useEffect(() => setErr(false), [image]);
+        const theme = CATEGORY_THEMES[category] || {
+          gradient: 'from-terracotta-500 via-terracotta-600 to-espresso-800',
+          icon: 'ChefHat',
+        };
+        if (image && !err) {
+          return (
+            <div className={`relative overflow-hidden bg-linen-200 ${className}`}>
+              <img
+                src={image}
+                alt={title}
+                loading="lazy"
+                onError={() => setErr(true)}
+                className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+              />
+            </div>
+          );
+        }
+        return (
+          <div className={`relative flex items-center justify-center overflow-hidden bg-gradient-to-br ${theme.gradient} ${className}`}>
+            <div className="pointer-events-none absolute -right-8 -top-8 h-32 w-32 rounded-full bg-white/10" />
+            <div className="pointer-events-none absolute -bottom-10 -left-10 h-36 w-36 rounded-full bg-black/10" />
+            <div className="relative flex flex-col items-center gap-2 text-white/90">
+              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white/15 backdrop-blur-sm">
+                <Icon name={theme.icon} className="h-7 w-7" strokeWidth={1.75} />
+              </div>
+              <span className="text-xs font-medium tracking-wide text-white/80">{category}</span>
+            </div>
+          </div>
+        );
+      }
+
+      function Navigation({ activeTab, onTabChange, shoppingBadgeCount, feastCount, onOpenSettings }) {
+        const navItems = [
+          { id: 'recipes', label: 'Рецепти', mobileLabel: 'Рецепти', icon: 'BookOpen' },
+          { id: 'add', label: 'Додати рецепт', mobileLabel: 'Додати', icon: 'Plus' },
+          {
+            id: 'feast',
+            label: 'Список покупок та Застілля',
+            mobileLabel: 'Покупки',
+            icon: 'ShoppingBag',
+            badge: shoppingBadgeCount > 0 ? shoppingBadgeCount : feastCount > 0 ? feastCount : 0,
+          },
+        ];
+
+        return (
+          <>
+            <header className="sticky top-0 z-30 border-b border-linen-200/90 bg-linen-50/90 backdrop-blur-md">
+              <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
+                <button type="button" onClick={() => onTabChange('recipes')} className="flex items-center gap-2.5 text-left">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-terracotta-500 text-white shadow-soft">
+                    <Icon name="ChefHat" className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <span className="block font-serif text-xl font-bold leading-tight text-espresso-900">Застілля</span>
+                    <span className="hidden text-[11px] font-medium text-espresso-600 sm:block">Книга домашніх рецептів</span>
+                  </div>
+                </button>
+
+                <nav className="hidden items-center gap-1 rounded-2xl border border-linen-200 bg-white/90 p-1 shadow-soft md:flex">
+                  {navItems.map((item) => {
+                    const isActive = activeTab === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => onTabChange(item.id)}
+                        className={`flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition-all ${
+                          isActive
+                            ? item.id === 'add'
+                              ? 'bg-terracotta-500 text-white shadow-sm'
+                              : 'bg-espresso-900 text-white shadow-sm'
+                            : 'text-espresso-700 hover:bg-linen-100 hover:text-espresso-900'
+                        }`}
+                      >
+                        <Icon name={item.icon} className="h-4 w-4" />
+                        <span>{item.label}</span>
+                        {item.badge > 0 && (
+                          <span className={`ml-0.5 flex h-5 min-w-[20px] items-center justify-center rounded-full px-1.5 text-[11px] font-semibold ${isActive ? 'bg-terracotta-500 text-white' : 'bg-olive-100 text-olive-700'}`}>
+                            {item.badge}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </nav>
+
+                <button type="button" onClick={onOpenSettings} title="Налаштування · Експорт / Імпорт бази рецептів (JSON)" className="inline-flex items-center gap-2 rounded-2xl border border-linen-200 bg-white px-3 py-2 text-xs font-semibold text-espresso-800 shadow-soft hover:bg-linen-100">
+                  <Icon name="Settings" className="h-4 w-4 text-terracotta-500" />
+                  <span className="hidden sm:inline">Налаштування</span>
+                </button>
+              </div>
+            </header>
+
+            <nav className="pb-safe fixed inset-x-0 bottom-0 z-40 border-t border-linen-200/90 bg-white/95 shadow-nav backdrop-blur-lg md:hidden">
+              <div className="mx-auto grid max-w-md grid-cols-3 items-center px-2 pt-1.5">
+                {navItems.map((item) => {
+                  const isActive = activeTab === item.id;
+                  if (item.id === 'add') {
+                    return (
+                      <button key={item.id} type="button" onClick={() => onTabChange(item.id)} className="flex flex-col items-center py-1">
+                        <div className={`-mt-5 flex h-12 w-12 items-center justify-center rounded-2xl shadow-card ${isActive ? 'bg-terracotta-600 text-white ring-4 ring-terracotta-100' : 'bg-terracotta-500 text-white'}`}>
+                          <Icon name="Plus" className="h-6 w-6" strokeWidth={2.25} />
+                        </div>
+                        <span className={`mt-1 text-[11px] font-semibold ${isActive ? 'text-terracotta-600' : 'text-espresso-600'}`}>{item.mobileLabel}</span>
+                      </button>
+                    );
+                  }
+                  return (
+                    <button key={item.id} type="button" onClick={() => onTabChange(item.id)} className={`flex flex-col items-center rounded-xl py-1.5 ${isActive ? 'text-terracotta-600' : 'text-espresso-600'}`}>
+                      <div className="relative">
+                        <Icon name={item.icon} className="h-5 w-5" strokeWidth={isActive ? 2.25 : 1.8} />
+                        {item.badge > 0 && (
+                          <span className="absolute -right-2.5 -top-1.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-olive-600 px-1 text-[10px] font-bold text-white">
+                            {item.badge}
+                          </span>
+                        )}
+                      </div>
+                      <span className="mt-1 text-[11px] font-medium leading-none">{item.mobileLabel}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </nav>
+          </>
+        );
+      }
+
+      function RecipeCard({ recipe, isInFeast, matchedIngredients = [], onSelect, onToggleFavorite, onToggleFeast }) {
+        const theme = CATEGORY_THEMES[recipe.category] || { badgeBg: 'bg-linen-100 text-espresso-700 border-linen-200' };
+        return (
+          <article
+            onClick={() => onSelect(recipe)}
+            className="group flex cursor-pointer flex-col overflow-hidden rounded-3xl border border-linen-200/80 bg-white shadow-soft transition-all duration-300 hover:-translate-y-1 hover:border-linen-300 hover:shadow-card"
+          >
+            <div className="relative">
+              <RecipeCover image={recipe.image} title={recipe.title} category={recipe.category} className="h-52 w-full" />
+              <span className={`absolute left-3.5 top-3.5 rounded-full border px-3 py-1 text-xs font-semibold backdrop-blur-md ${theme.badgeBg} bg-white/90`}>
+                {recipe.category}
+              </span>
+              <div className="absolute right-3 top-3 flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={(e) => { e.stopPropagation(); onToggleFeast(recipe); }}
+                  title={isInFeast ? 'Прибрати зі святкового меню' : 'Додати у святкове меню'}
+                  className={`flex h-9 w-9 items-center justify-center rounded-full backdrop-blur-md transition-all ${isInFeast ? 'bg-olive-600 text-white' : 'bg-white/90 text-espresso-700 hover:bg-white hover:text-olive-600'}`}
+                >
+                  <Icon name={isInFeast ? 'Check' : 'UtensilsCrossed'} className="h-4 w-4" strokeWidth={isInFeast ? 2.5 : 2} />
+                </button>
+                <button
+                  type="button"
+                  onClick={(e) => { e.stopPropagation(); onToggleFavorite(recipe.id); }}
+                  title={recipe.isFavorite ? 'В обраному' : 'Додати в обране'}
+                  className={`flex h-9 w-9 items-center justify-center rounded-full backdrop-blur-md transition-all ${recipe.isFavorite ? 'bg-terracotta-500 text-white' : 'bg-white/90 text-espresso-700 hover:bg-white hover:text-terracotta-500'}`}
+                >
+                  <Icon name="Heart" className="h-4 w-4" fill={recipe.isFavorite ? 'currentColor' : 'none'} />
+                </button>
+              </div>
+            </div>
+
+            <div className="flex flex-1 flex-col p-5">
+              <h3 className="font-serif text-xl font-bold leading-snug text-espresso-900 group-hover:text-terracotta-600">
+                {recipe.title}
+              </h3>
+              {recipe.description && (
+                <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-espresso-600">{recipe.description}</p>
+              )}
+              {matchedIngredients.length > 0 && (
+                <div className="mt-3 inline-flex w-fit max-w-full items-center gap-1.5 rounded-xl bg-olive-50 px-2.5 py-1 text-xs font-medium text-olive-700">
+                  <Icon name="Search" className="h-3 w-3" />
+                  <span className="truncate">Містить: {matchedIngredients.slice(0, 2).join(', ')}</span>
+                </div>
+              )}
+              <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-linen-100 pt-4 text-xs font-medium text-espresso-700">
+                <div className="flex items-center gap-3">
+                  <span className="inline-flex items-center gap-1.5">
+                    <Icon name="Clock" className="h-4 w-4 text-terracotta-500" />
+                    {formatCookTime(recipe.cookTime)}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <Icon name="Users" className="h-4 w-4 text-olive-600" />
+                    {recipe.servings} {pluralize(recipe.servings, ['порція', 'порції', 'порцій'])}
+                  </span>
+                </div>
+                {Number(recipe.calories) > 0 ? (
+                  <span className="inline-flex items-center gap-1 rounded-lg bg-linen-100 px-2.5 py-1 text-[11px] font-semibold text-espresso-700">
+                    <Icon name="Flame" className="h-3 w-3 text-terracotta-500" />
+                    {recipe.calories} ккал
+                  </span>
+                ) : (
+                  <span className="rounded-lg bg-linen-100 px-2.5 py-1 text-[11px] font-semibold text-espresso-700">
+                    {recipe.difficulty}
+                  </span>
+                )}
+              </div>
+            </div>
+          </article>
+        );
+      }
+
+      function CookingModeModal({ recipe, servings, onClose }) {
+        const steps = recipe.steps || [];
+        const [idx, setIdx] = useState(0);
+        const [showIng, setShowIng] = useState(false);
+        const cur = steps[idx] || { text: '', timerMinutes: 0 };
+        const initSec = (Number(cur.timerMinutes) || 0) * 60;
+        const [secLeft, setSecLeft] = useState(initSec);
+        const [running, setRunning] = useState(false);
+        const [done, setDone] = useState(false);
+
+        useEffect(() => {
+          setSecLeft((Number(steps[idx]?.timerMinutes) || 0) * 60);
+          setRunning(false);
+          setDone(false);
+        }, [idx, steps]);
+
+        useEffect(() => {
+          if (!running) return;
+          if (secLeft <= 0) {
+            setRunning(false); setDone(true); playTimerChime(); return;
+          }
+          const t = setInterval(() => {
+            setSecLeft((p) => {
+              if (p <= 1) { setRunning(false); setDone(true); playTimerChime(); return 0; }
+              return p - 1;
+            });
+          }, 1000);
+          return () => clearInterval(t);
+        }, [running, secLeft]);
+
+        const fmt = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+        const pct = steps.length ? Math.round(((idx + 1) / steps.length) * 100) : 100;
+
+        return (
+          <div className="fixed inset-0 z-50 flex flex-col bg-linen-50 text-espresso-900">
+            <div className="flex items-center justify-between border-b border-linen-200 bg-white px-4 py-3.5 sm:px-6">
+              <div className="min-w-0">
+                <p className="text-xs font-semibold uppercase tracking-wider text-terracotta-500">Режим готування</p>
+                <h2 className="truncate font-serif text-lg font-bold sm:text-xl">{recipe.title}</h2>
+              </div>
+              <div className="flex items-center gap-2">
+                <button type="button" onClick={() => setShowIng((v) => !v)} className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold sm:text-sm ${showIng ? 'border-olive-600 bg-olive-600 text-white' : 'border-linen-200 bg-linen-50 text-espresso-800'}`}>
+                  <Icon name="ListChecks" className="h-4 w-4" />
+                  <span>Інгредієнти</span>
+                </button>
+                <button type="button" onClick={onClose} className="flex h-10 w-10 items-center justify-center rounded-xl border border-linen-200 bg-white text-espresso-700 hover:bg-linen-100">
+                  <Icon name="X" className="h-5 w-5" />
+                </button>
+              </div>
+            </div>
+
+            <div className="h-1.5 w-full bg-linen-200">
+              <div className="h-full bg-terracotta-500 transition-all duration-300" style={{ width: `${pct}%` }} />
+            </div>
+
+            <div className="relative flex flex-1 overflow-y-auto">
+              <div className="mx-auto flex w-full max-w-3xl flex-col justify-center px-5 py-8 sm:px-8">
+                <div className="mb-4 inline-flex w-fit rounded-full bg-terracotta-50 px-3.5 py-1 text-xs font-semibold text-terracotta-700">
+                  Крок {idx + 1} із {steps.length}
+                </div>
+                <p className="font-serif text-2xl font-semibold leading-relaxed sm:text-3xl sm:leading-relaxed">{cur.text}</p>
+
+                <div className="mt-8 rounded-3xl border border-linen-200 bg-white p-5 shadow-soft">
+                  <div className="flex flex-wrap items-center justify-between gap-4">
+                    <div className="flex items-center gap-3">
+                      <div className={`flex h-11 w-11 items-center justify-center rounded-2xl ${done ? 'bg-olive-600 text-white' : 'bg-terracotta-50 text-terracotta-600'}`}>
+                        <Icon name="Timer" className="h-5 w-5" />
+                      </div>
+                      <div>
+                        <p className="text-xs font-medium text-espresso-600">{done ? 'Час вийшов!' : 'Кухонний таймер'}</p>
+                        <p className="font-mono text-2xl font-bold">{fmt(secLeft)}</p>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {secLeft === 0 && !running && [3, 5, 10, 15].map((m) => (
+                        <button key={m} type="button" onClick={() => { setSecLeft(m * 60); setDone(false); }} className="rounded-xl border border-linen-200 bg-linen-50 px-2.5 py-1.5 text-xs font-semibold text-espresso-700 hover:bg-linen-100">
+                          +{m} хв
+                        </button>
+                      ))}
+                      {secLeft > 0 && (
+                        <button type="button" onClick={() => { setDone(false); setRunning((r) => !r); }} className="inline-flex items-center gap-1.5 rounded-xl bg-terracotta-500 px-4 py-2 text-sm font-semibold text-white hover:bg-terracotta-600">
+                          <Icon name={running ? 'Pause' : 'Play'} className="h-4 w-4" />
+                          {running ? 'Пауза' : 'Старт'}
+                        </button>
+                      )}
+                      {(secLeft !== initSec || done) && (
+                        <button type="button" onClick={() => { setRunning(false); setDone(false); setSecLeft(initSec); }} className="flex h-9 w-9 items-center justify-center rounded-xl border border-linen-200 text-espresso-700 hover:bg-linen-100">
+                          <Icon name="RotateCcw" className="h-4 w-4" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {showIng && (
+                <aside className="fixed inset-y-0 right-0 top-[65px] z-20 w-full max-w-sm overflow-y-auto border-l border-linen-200 bg-white p-5 shadow-card">
+                  <div className="mb-4 flex items-center justify-between">
+                    <h3 className="font-serif text-lg font-bold">Інгредієнти ({servings} порц.)</h3>
+                    <button type="button" onClick={() => setShowIng(false)} className="rounded-lg p-1 text-espresso-600 hover:bg-linen-100"><Icon name="X" className="h-4 w-4" /></button>
+                  </div>
+                  <ul className="space-y-2.5">
+                    {recipe.ingredients.map((ing) => (
+                      <li key={ing.id} className="flex justify-between gap-3 border-b border-linen-100 pb-2 text-sm">
+                        <span>{ing.name}</span>
+                        <span className="shrink-0 font-semibold text-terracotta-600">
+                          {[scaleIngredientAmount(ing.amount, recipe.servings, servings), ing.unit].filter(Boolean).join(' ')}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </aside>
+              )}
+            </div>
+
+            <div className="border-t border-linen-200 bg-white px-4 py-4 sm:px-6">
+              <div className="mx-auto flex max-w-3xl items-center justify-between gap-3">
+                <button type="button" disabled={idx === 0} onClick={() => setIdx((i) => Math.max(0, i - 1))} className="inline-flex items-center gap-1.5 rounded-2xl border border-linen-200 px-4 py-3 text-sm font-semibold disabled:opacity-40">
+                  <Icon name="ChevronLeft" className="h-4 w-4" /> Назад
+                </button>
+                {idx < steps.length - 1 ? (
+                  <button type="button" onClick={() => setIdx((i) => i + 1)} className="inline-flex items-center gap-1.5 rounded-2xl bg-espresso-900 px-6 py-3 text-sm font-semibold text-white hover:bg-espresso-800">
+                    Наступний крок <Icon name="ChevronRight" className="h-4 w-4" />
+                  </button>
+                ) : (
+                  <button type="button" onClick={onClose} className="inline-flex items-center gap-1.5 rounded-2xl bg-olive-600 px-6 py-3 text-sm font-semibold text-white hover:bg-olive-700">
+                    <Icon name="Check" className="h-4 w-4" /> Готово! Смачного
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        );
+      }
+
+      /* ================= ДЕТАЛЬНА СТОРІНКА РЕЦЕПТА ================= */
+      function RecipeDetailPage({ recipe, isInFeast, onBack, onToggleFavorite, onToggleFeast, onAddToShopping, onEdit, onDelete, onNotify }) {
+        const baseServings = Number(recipe.servings) || 4;
+        const [servings, setServings] = useState(baseServings);
+        const [checkedIng, setCheckedIng] = useState({});
+        const [doneSteps, setDoneSteps] = useState({});
+        const [cooking, setCooking] = useState(false);
+        const [confirmDel, setConfirmDel] = useState(false);
+
+        useEffect(() => {
+          setServings(Number(recipe.servings) || 4);
+          setCheckedIng({});
+          setDoneSteps({});
+          setConfirmDel(false);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }, [recipe.id, recipe.servings]);
+
+        if (cooking) {
+          return <CookingModeModal recipe={recipe} servings={servings} onClose={() => setCooking(false)} />;
+        }
+
+        const checkedIngCount = recipe.ingredients.filter((i) => checkedIng[i.id]).length;
+        const doneStepsCount = recipe.steps.filter((s) => doneSteps[s.id]).length;
+        const stepsPct = recipe.steps.length ? Math.round((doneStepsCount / recipe.steps.length) * 100) : 0;
+        const ratio = servings / baseServings;
+
+        const sendToShopping = () => {
+          const list = recipe.ingredients.filter((i) => !checkedIng[i.id]);
+          const useAll = list.length === 0 || list.length === recipe.ingredients.length;
+          const target = list.length ? list : recipe.ingredients;
+          onAddToShopping({
+            recipeId: recipe.id,
+            recipeTitle: recipe.title,
+            servings,
+            useAllIngredients: useAll,
+            ingredients: target.map((ing) => ({
+              name: ing.name,
+              amount: scaleIngredientAmount(ing.amount, baseServings, servings),
+              unit: ing.unit,
+            })),
+          });
+          onNotify(`Інгредієнти «${recipe.title}» (${servings} ${pluralize(servings, ['порція', 'порції', 'порцій'])}) додано до списку покупок`);
+        };
+
+        return (
+          <article className="animate-fade-up space-y-6 pb-10">
+            {/* Верхня панель */}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <button type="button" onClick={onBack} className="inline-flex items-center gap-2 rounded-2xl border border-linen-200 bg-white px-4 py-2.5 text-sm font-semibold text-espresso-800 shadow-soft hover:bg-linen-100">
+                <Icon name="ArrowLeft" className="h-4 w-4 text-terracotta-500" /> Назад до рецептів
+              </button>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <button type="button" onClick={() => onToggleFavorite(recipe.id)} className={`inline-flex items-center gap-1.5 rounded-2xl border px-3.5 py-2.5 text-sm font-semibold shadow-soft ${recipe.isFavorite ? 'border-terracotta-500 bg-terracotta-500 text-white' : 'border-linen-200 bg-white text-espresso-700 hover:bg-linen-100'}`}>
+                  <Icon name="Heart" className="h-4 w-4" fill={recipe.isFavorite ? 'currentColor' : 'none'} />
+                  <span className="hidden sm:inline">{recipe.isFavorite ? 'В обраному' : 'В обране'}</span>
+                </button>
+                <button type="button" onClick={() => onEdit(recipe)} className="inline-flex items-center gap-1.5 rounded-2xl border border-linen-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-espresso-800 shadow-soft hover:bg-linen-100">
+                  <Icon name="Edit3" className="h-4 w-4 text-olive-600" /> Редагувати
+                </button>
+                {!confirmDel ? (
+                  <button type="button" onClick={() => setConfirmDel(true)} className="inline-flex items-center gap-1.5 rounded-2xl border border-rose-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-rose-700 shadow-soft hover:bg-rose-50">
+                    <Icon name="Trash2" className="h-4 w-4" /> Видалити
+                  </button>
+                ) : (
+                  <div className="flex items-center gap-2 rounded-2xl border border-rose-200 bg-rose-50 px-3 py-1.5">
+                    <span className="text-xs font-semibold text-rose-800">Видалити страву?</span>
+                    <button type="button" onClick={() => onDelete(recipe.id)} className="rounded-xl bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white">Так</button>
+                    <button type="button" onClick={() => setConfirmDel(false)} className="rounded-xl bg-white px-3 py-1.5 text-xs font-semibold">Ні</button>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Велике фото + опис + параметри + калькулятор порцій */}
+            <section className="overflow-hidden rounded-3xl border border-linen-200 bg-white shadow-card">
+              <div className="relative">
+                <RecipeCover image={recipe.image} title={recipe.title} category={recipe.category} className="h-64 w-full sm:h-80 lg:h-[400px]" />
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-36 bg-gradient-to-t from-espresso-900/80 via-espresso-900/30 to-transparent" />
+                <div className="absolute bottom-5 left-5 right-5 sm:bottom-7 sm:left-7 sm:right-7">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="rounded-full bg-white/95 px-3.5 py-1 text-xs font-semibold text-terracotta-700">{recipe.category}</span>
+                    {(recipe.isFestive || recipe.category === 'Святковий стіл') && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-olive-600/95 px-3 py-1 text-xs font-semibold text-white">
+                        <Icon name="Sparkles" className="h-3 w-3" /> Святковий стіл
+                      </span>
+                    )}
+                  </div>
+                  <h1 className="mt-2.5 font-serif text-2xl font-bold text-white drop-shadow-sm sm:text-4xl">{recipe.title}</h1>
+                </div>
+              </div>
+
+              <div className="space-y-6 p-5 sm:p-7">
+                {recipe.description && <p className="max-w-3xl text-base leading-relaxed text-espresso-700">{recipe.description}</p>}
+
+                <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+                  <div className="flex items-center gap-3 rounded-2xl border border-linen-200 bg-linen-50/70 p-4">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-terracotta-50 text-terracotta-600"><Icon name="Clock" className="h-5 w-5" /></div>
+                    <div>
+                      <p className="text-[11px] font-semibold uppercase text-espresso-600">Час готування</p>
+                      <p className="text-base font-bold">{formatCookTime(recipe.cookTime)}</p>
+                    </div>
+                  </div>
+
+                  {Number(recipe.calories) > 0 && (
+                    <div className="flex items-center gap-3 rounded-2xl border border-linen-200 bg-linen-50/70 p-4">
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-700"><Icon name="Flame" className="h-5 w-5" /></div>
+                      <div>
+                        <p className="text-[11px] font-semibold uppercase text-espresso-600">Калорійність</p>
+                        <p className="text-base font-bold">{recipe.calories} ккал <span className="text-xs font-normal text-espresso-600">/ порція</span></p>
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="flex items-center gap-3 rounded-2xl border border-linen-200 bg-linen-50/70 p-4">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-olive-50 text-olive-600"><Icon name="ChefHat" className="h-5 w-5" /></div>
+                    <div>
+                      <p className="text-[11px] font-semibold uppercase text-espresso-600">Складність</p>
+                      <p className="text-base font-bold">{recipe.difficulty}</p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 rounded-2xl border-2 border-terracotta-200 bg-terracotta-50/50 p-4">
+                    <div className="flex items-center gap-2.5">
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-terracotta-500 text-white"><Icon name="Users" className="h-5 w-5" /></div>
+                      <div>
+                        <p className="text-[11px] font-semibold uppercase text-terracotta-700">Калькулятор порцій</p>
+                        <p className="text-base font-bold">{servings} {pluralize(servings, ['порція', 'порції', 'порцій'])}</p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <button type="button" onClick={() => setServings((s) => Math.max(1, s - 1))} aria-label="Зменшити порції" className="flex h-9 w-9 items-center justify-center rounded-xl border border-terracotta-200 bg-white hover:bg-terracotta-500 hover:text-white">
+                        <Icon name="Minus" className="h-4 w-4" />
+                      </button>
+                      <button type="button" onClick={() => setServings((s) => Math.min(40, s + 1))} aria-label="Збільшити порції" className="flex h-9 w-9 items-center justify-center rounded-xl border border-terracotta-200 bg-white hover:bg-terracotta-500 hover:text-white">
+                        <Icon name="Plus" className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2.5 border-t border-linen-100 pt-5">
+                  {recipe.steps?.length > 0 && (
+                    <button type="button" onClick={() => setCooking(true)} className="inline-flex items-center gap-2 rounded-2xl bg-terracotta-500 px-5 py-2.5 text-sm font-semibold text-white shadow-soft hover:bg-terracotta-600">
+                      <Icon name="Play" className="h-4 w-4" fill="currentColor" /> Режим готування
+                    </button>
+                  )}
+                  <button type="button" onClick={() => onToggleFeast(recipe, servings)} className={`inline-flex items-center gap-2 rounded-2xl border px-4 py-2.5 text-sm font-semibold ${isInFeast ? 'border-olive-600 bg-olive-600 text-white' : 'border-olive-200 bg-olive-50 text-olive-700 hover:bg-olive-100'}`}>
+                    <Icon name={isInFeast ? 'Check' : 'UtensilsCrossed'} className="h-4 w-4" />
+                    {isInFeast ? 'У святковому меню' : 'У святкове меню'}
+                  </button>
+                  <button type="button" onClick={sendToShopping} className="inline-flex items-center gap-2 rounded-2xl border border-terracotta-200 bg-terracotta-50 px-4 py-2.5 text-sm font-semibold text-terracotta-700 hover:bg-terracotta-100">
+                    <Icon name="ShoppingBag" className="h-4 w-4 text-terracotta-600" /> Додати інгредієнти до списку покупок ({servings} порц.)
+                  </button>
+                </div>
+              </div>
+            </section>
+
+            {/* Двоколонкова секція: Інгредієнти та Кроки з інтерактивними чекбоксами */}
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+              <section className="h-fit rounded-3xl border border-linen-200 bg-white p-5 shadow-soft sm:p-6 lg:col-span-5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h2 className="font-serif text-2xl font-bold">Інгредієнти</h2>
+                    <p className="mt-0.5 text-xs text-espresso-600">Додано {checkedIngCount} із {recipe.ingredients.length}</p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {servings !== baseServings && (
+                      <button type="button" onClick={() => setServings(baseServings)} className="inline-flex items-center gap-1 rounded-xl bg-terracotta-50 px-2.5 py-1.5 text-xs font-semibold text-terracotta-700">
+                        ×{Math.round(ratio * 100) / 100} <Icon name="RotateCcw" className="h-3 w-3" />
+                      </button>
+                    )}
+                    {checkedIngCount > 0 && (
+                      <button type="button" onClick={() => setCheckedIng({})} className="rounded-xl px-2.5 py-1.5 text-xs font-semibold text-olive-700 hover:bg-olive-50">
+                        Скинути
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <ul className="mt-4 divide-y divide-linen-100">
+                  {recipe.ingredients.map((ing) => {
+                    const checked = !!checkedIng[ing.id];
+                    const measure = [scaleIngredientAmount(ing.amount, baseServings, servings), ing.unit].filter(Boolean).join(' ');
+                    return (
+                      <li key={ing.id}>
+                        <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl px-1.5 py-3 hover:bg-linen-50/80">
+                          <div className="flex items-center gap-3">
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={() => setCheckedIng((p) => ({ ...p, [ing.id]: !p[ing.id] }))}
+                              className="h-5 w-5 shrink-0 cursor-pointer rounded-md accent-olive-600"
+                            />
+                            <span className={`text-sm sm:text-base ${checked ? 'text-espresso-600/50 line-through' : 'font-medium text-espresso-900'}`}>{ing.name}</span>
+                          </div>
+                          {measure && <span className={`shrink-0 text-sm font-bold ${checked ? 'text-espresso-600/40 line-through' : 'text-terracotta-600'}`}>{measure}</span>}
+                        </label>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+
+              <div className="space-y-6 lg:col-span-7">
+                <section className="rounded-3xl border border-linen-200 bg-white p-5 shadow-soft sm:p-6">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h2 className="font-serif text-2xl font-bold">Покрокове приготування</h2>
+                      <p className="mt-0.5 text-xs text-espresso-600">Виконано {doneStepsCount} із {recipe.steps.length} етапів</p>
+                    </div>
+                    {doneStepsCount > 0 && (
+                      <button type="button" onClick={() => setDoneSteps({})} className="rounded-xl px-2.5 py-1.5 text-xs font-semibold text-olive-700 hover:bg-olive-50">
+                        Скинути кроки
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="mt-3.5 h-2 w-full overflow-hidden rounded-full bg-linen-100">
+                    <div className="h-full rounded-full bg-olive-600 transition-all duration-300" style={{ width: `${stepsPct}%` }} />
+                  </div>
+
+                  <ol className="mt-5 space-y-3.5">
+                    {recipe.steps.map((step, i) => {
+                      const done = !!doneSteps[step.id];
+                      return (
+                        <li key={step.id}>
+                          <label className={`flex cursor-pointer items-start gap-3.5 rounded-2xl border p-4 transition-all ${done ? 'border-olive-200 bg-olive-50/60' : 'border-linen-200/80 bg-linen-50/40 hover:border-linen-300'}`}>
+                            <input
+                              type="checkbox"
+                              checked={done}
+                              onChange={() => setDoneSteps((p) => ({ ...p, [step.id]: !p[step.id] }))}
+                              className="mt-1 h-5 w-5 shrink-0 cursor-pointer rounded-md accent-olive-600"
+                            />
+                            <div className="flex-1">
+                              <div className="mb-1 flex flex-wrap items-center gap-2">
+                                <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${done ? 'bg-olive-600 text-white' : 'bg-terracotta-100 text-terracotta-700'}`}>
+                                  Крок {i + 1}
+                                </span>
+                                {Number(step.timerMinutes) > 0 && (
+                                  <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 text-xs font-medium text-terracotta-600 shadow-sm">
+                                    <Icon name="Timer" className="h-3.5 w-3.5" /> {step.timerMinutes} хв
+                                  </span>
+                                )}
+                              </div>
+                              <p className={`text-sm leading-relaxed sm:text-base ${done ? 'text-espresso-600/60 line-through' : 'text-espresso-900'}`}>{step.text}</p>
+                            </div>
+                          </label>
+                        </li>
+                      );
+                    })}
+                  </ol>
+                </section>
+
+                {recipe.notes && (
+                  <section className="rounded-3xl border border-amber-200 bg-amber-50/70 p-5 shadow-soft">
+                    <div className="flex items-start gap-3">
+                      <Icon name="Sparkles" className="mt-0.5 h-5 w-5 text-amber-700" />
+                      <div>
+                        <h3 className="text-sm font-bold text-amber-900">Секрет приготування</h3>
+                        <p className="mt-1 text-sm leading-relaxed text-amber-950/80">{recipe.notes}</p>
+                      </div>
+                    </div>
+                  </section>
+                )}
+              </div>
+            </div>
+          </article>
+        );
+      }
+
+      function RecipeForm({ initialRecipe, onSave, onCancel }) {
+        const isEdit = Boolean(initialRecipe);
+        const fileRef = useRef(null);
+        const emptyIng = () => ({ id: `ing-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, name: '', amount: '', unit: 'г' });
+        const emptyStep = () => ({ id: `st-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, text: '', timerMinutes: 0 });
+
+        const [title, setTitle] = useState(initialRecipe?.title || '');
+        const [category, setCategory] = useState(initialRecipe?.category || 'Основні страви');
+        const [description, setDescription] = useState(initialRecipe?.description || '');
+        const [image, setImage] = useState(initialRecipe?.image || '');
+        const [photoMode, setPhotoMode] = useState(
+          initialRecipe?.image && !initialRecipe.image.startsWith('data:') ? 'url' : 'upload'
+        );
+        const [draggingPhoto, setDraggingPhoto] = useState(false);
+        const [uploading, setUploading] = useState(false);
+        const [cookTime, setCookTime] = useState(initialRecipe?.cookTime ? String(initialRecipe.cookTime) : '40');
+        const [servings, setServings] = useState(initialRecipe?.servings ? String(initialRecipe.servings) : '4');
+        const [calories, setCalories] = useState(initialRecipe?.calories ? String(initialRecipe.calories) : '');
+        const [difficulty, setDifficulty] = useState(initialRecipe?.difficulty || 'Легко');
+        const [isFestive, setIsFestive] = useState(Boolean(initialRecipe?.isFestive || initialRecipe?.category === 'Святковий стіл'));
+        const [tagsText, setTagsText] = useState(initialRecipe?.tags?.join(', ') || '');
+        const [notes, setNotes] = useState(initialRecipe?.notes || '');
+        const [ingredients, setIngredients] = useState(
+          initialRecipe?.ingredients?.length
+            ? initialRecipe.ingredients.map((i) => ({ ...i, unit: i.unit === 'шт' ? 'шт.' : i.unit || 'г' }))
+            : [emptyIng(), emptyIng()]
+        );
+        const [steps, setSteps] = useState(
+          initialRecipe?.steps?.length ? initialRecipe.steps.map((s) => ({ ...s })) : [emptyStep()]
+        );
+        const [dragStepIdx, setDragStepIdx] = useState(null);
+        const [error, setError] = useState('');
+
+        const base64Kb = estimateBase64Kb(image);
+
+        const processPhoto = async (file) => {
+          if (!file) return;
+          setUploading(true);
+          setError('');
+          try { setImage(await compressImageFile(file)); } catch (err) { setError(err.message); }
+          finally { setUploading(false); }
+        };
+
+        const moveItem = (setter, index, dir) => {
+          setter((prev) => {
+            const target = index + dir;
+            if (target < 0 || target >= prev.length) return prev;
+            const copy = [...prev];
+            [copy[index], copy[target]] = [copy[target], copy[index]];
+            return copy;
+          });
+        };
+
+        const reorderStep = (fromIdx, toIdx) => {
+          if (fromIdx === null || toIdx === null || fromIdx === toIdx) return;
+          setSteps((prev) => {
+            const copy = [...prev];
+            const [moved] = copy.splice(fromIdx, 1);
+            copy.splice(toIdx, 0, moved);
+            return copy;
+          });
+        };
+
+        const submit = (e) => {
+          e.preventDefault();
+          if (!title.trim()) return setError('Вкажіть назву страви.');
+          const validIng = ingredients
+            .map((i) => ({ ...i, name: i.name.trim(), amount: i.unit === 'за смаком' ? '' : String(i.amount ?? '').trim() }))
+            .filter((i) => i.name);
+          if (!validIng.length) return setError('Додайте щонайменше один інгредієнт.');
+          const validSteps = steps
+            .map((s) => ({ ...s, text: s.text.trim(), timerMinutes: Math.max(0, Number(s.timerMinutes) || 0) }))
+            .filter((s) => s.text);
+          if (!validSteps.length) return setError('Опишіть хоча б один крок приготування.');
+
+          onSave({
+            id: initialRecipe?.id || `recipe-${Date.now()}`,
+            title: title.trim(),
+            category,
+            description: description.trim(),
+            image: image.trim(),
+            cookTime: Math.max(1, Number(cookTime) || 30),
+            servings: Math.max(1, Number(servings) || 4),
+            calories: calories.trim() ? Math.max(1, Math.round(Number(calories) || 0)) : '',
+            difficulty,
+            isFavorite: initialRecipe?.isFavorite || false,
+            isFestive: isFestive || category === 'Святковий стіл',
+            tags: tagsText.split(',').map((t) => t.trim().replace(/^#/, '')).filter(Boolean),
+            notes: notes.trim(),
+            ingredients: validIng,
+            steps: validSteps,
+            createdAt: initialRecipe?.createdAt || new Date().toISOString(),
+          });
+        };
+
+        return (
+          <form onSubmit={submit} className="animate-fade-up mx-auto max-w-3xl space-y-6 pb-8">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h1 className="font-serif text-2xl font-bold sm:text-3xl">{isEdit ? 'Редагувати рецепт' : 'Додати новий рецепт'}</h1>
+                <p className="mt-1 text-sm text-espresso-600">Усі зміни та стиснуті фото автоматично зберігаються у localStorage</p>
+              </div>
+              <button type="button" onClick={onCancel} className="inline-flex items-center gap-1.5 rounded-xl border border-linen-200 bg-white px-3.5 py-2 text-sm font-medium text-espresso-700 hover:bg-linen-100">
+                <Icon name="X" className="h-4 w-4" /> Скасувати
+              </button>
+            </div>
+
+            {error && <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-800">{error}</div>}
+
+            <section className="space-y-4 rounded-3xl border border-linen-200 bg-white p-5 shadow-soft sm:p-6">
+              <h2 className="font-serif text-lg font-bold">Основна інформація</h2>
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-5">
+                <div className="sm:col-span-2">
+                  <RecipeCover image={image} title={title || 'Прев’ю'} category={category} className="h-44 w-full rounded-2xl border border-linen-200" />
+                  {image && (
+                    <div className="mt-2 flex items-center justify-between gap-2 text-xs">
+                      <span className="truncate font-medium text-olive-700">
+                        {base64Kb > 0 ? `Стиснуто (Base64): ~${base64Kb} КБ` : 'Фото за посиланням'}
+                      </span>
+                      <button type="button" onClick={() => setImage('')} className="shrink-0 font-semibold text-rose-700 hover:underline">Прибрати</button>
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex flex-col gap-3 sm:col-span-3">
+                  <div className="inline-flex w-fit rounded-xl border border-linen-200 bg-linen-50 p-1">
+                    <button type="button" onClick={() => setPhotoMode('upload')} className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold ${photoMode === 'upload' ? 'bg-white text-espresso-900 shadow-sm' : 'text-espresso-600'}`}>
+                      <Icon name="Upload" className="h-3.5 w-3.5 text-terracotta-500" /> З пристрою
+                    </button>
+                    <button type="button" onClick={() => setPhotoMode('url')} className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold ${photoMode === 'url' ? 'bg-white text-espresso-900 shadow-sm' : 'text-espresso-600'}`}>
+                      <Icon name="Link2" className="h-3.5 w-3.5 text-olive-600" /> Посилання (URL)
+                    </button>
+                  </div>
+
+                  {photoMode === 'upload' ? (
+                    <div
+                      onDragOver={(e) => { e.preventDefault(); setDraggingPhoto(true); }}
+                      onDragLeave={() => setDraggingPhoto(false)}
+                      onDrop={(e) => { e.preventDefault(); setDraggingPhoto(false); processPhoto(e.dataTransfer.files?.[0]); }}
+                      onClick={() => fileRef.current?.click()}
+                      className={`flex flex-1 cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed p-4 text-center ${draggingPhoto ? 'border-terracotta-500 bg-terracotta-50/60' : 'border-linen-300 bg-linen-50/60 hover:border-terracotta-400'}`}
+                    >
+                      <input ref={fileRef} type="file" accept="image/*" onChange={(e) => { processPhoto(e.target.files?.[0]); e.target.value = ''; }} className="hidden" />
+                      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-terracotta-500 shadow-sm">
+                        <Icon name="Image" className="h-5 w-5" />
+                      </div>
+                      <p className="mt-2 text-xs font-semibold">{uploading ? 'Стиснення фото...' : 'Натисніть або перетягніть фото сюди'}</p>
+                      <p className="mt-0.5 text-[11px] text-espresso-600">Автоматично стискається у Base64 (~60–140 КБ)</p>
+                    </div>
+                  ) : (
+                    <div className="flex flex-1 flex-col justify-center gap-2">
+                      <label className="text-xs font-semibold uppercase text-espresso-600">Посилання на фото (URL)</label>
+                      <input type="url" value={image.startsWith('data:') ? '' : image} onChange={(e) => setImage(e.target.value)} placeholder="https://example.com/photo.jpg" className="w-full rounded-xl border border-linen-200 bg-linen-50/70 px-3 py-2.5 text-sm focus:border-terracotta-400 focus:bg-white focus:outline-none" />
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-xs font-semibold uppercase text-espresso-600">Назва страви *</label>
+                <input type="text" required value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Наприклад: Вареники з вишнями" className="w-full rounded-xl border border-linen-200 bg-linen-50/70 px-3.5 py-2.5 text-sm focus:border-terracotta-400 focus:bg-white focus:outline-none" />
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <div>
+                  <label className="mb-1.5 block text-xs font-semibold uppercase text-espresso-600">Категорія</label>
+                  <select value={category} onChange={(e) => setCategory(e.target.value)} className="w-full rounded-xl border border-linen-200 bg-linen-50/70 px-3 py-2.5 text-sm">
+                    {CATEGORIES.filter((c) => c.id !== 'all').map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label className="mb-1.5 block text-xs font-semibold uppercase text-espresso-600">Час приготування (хв)</label>
+                  <input type="number" min="1" required value={cookTime} onChange={(e) => setCookTime(e.target.value)} className="w-full rounded-xl border border-linen-200 bg-linen-50/70 px-3 py-2.5 text-sm" />
+                </div>
+                <div>
+                  <label className="mb-1.5 block text-xs font-semibold uppercase text-espresso-600">Базова кількість порцій</label>
+                  <input type="number" min="1" required value={servings} onChange={(e) => setServings(e.target.value)} className="w-full rounded-xl border border-linen-200 bg-linen-50/70 px-3 py-2.5 text-sm" />
+                </div>
+                <div>
+                  <label className="mb-1.5 block text-xs font-semibold uppercase text-espresso-600">Складність</label>
+                  <select value={difficulty} onChange={(e) => setDifficulty(e.target.value)} className="w-full rounded-xl border border-linen-200 bg-linen-50/70 px-3 py-2.5 text-sm">
+                    {DIFFICULTIES.map((d) => <option key={d} value={d}>{d}</option>)}
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1.5 block text-xs font-semibold uppercase text-espresso-600">Калорійність (ккал / порція, необов’язково)</label>
+                  <input type="number" min="1" value={calories} onChange={(e) => setCalories(e.target.value)} placeholder="Наприклад: 320" className="w-full rounded-xl border border-linen-200 bg-linen-50/70 px-3.5 py-2.5 text-sm" />
+                </div>
+                <div className="flex items-end">
+                  <label className="flex w-full cursor-pointer items-center gap-3 rounded-xl border border-linen-200 bg-linen-50/70 px-3.5 py-2.5 text-sm font-medium text-espresso-800 hover:bg-linen-100">
+                    <input type="checkbox" checked={isFestive || category === 'Святковий стіл'} onChange={(e) => setIsFestive(e.target.checked)} className="h-4 w-4 accent-olive-600" />
+                    <Icon name="Sparkles" className="h-4 w-4 text-olive-600" />
+                    <span>Показувати у «Святковий стіл»</span>
+                  </label>
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-xs font-semibold uppercase text-espresso-600">Короткий опис страви</label>
+                <textarea rows={2} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Опишіть страву..." className="w-full rounded-xl border border-linen-200 bg-linen-50/70 px-3.5 py-2.5 text-sm" />
+              </div>
+            </section>
+
+            {/* Динамічний список інгредієнтів */}
+            <section className="space-y-3 rounded-3xl border border-linen-200 bg-white p-5 shadow-soft sm:p-6">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="font-serif text-lg font-bold">Інгредієнти *</h2>
+                  <p className="text-xs text-espresso-600">Вкажіть числову кількість для автоматичного перерахунку порцій</p>
+                </div>
+                <button type="button" onClick={() => setIngredients((p) => [...p, emptyIng()])} className="inline-flex items-center gap-1.5 rounded-xl bg-olive-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-olive-700">
+                  <Icon name="Plus" className="h-3.5 w-3.5" /> Додати інгредієнт
+                </button>
+              </div>
+
+              <div className="hidden grid-cols-12 gap-2 px-2.5 text-[11px] font-semibold uppercase text-espresso-600 sm:grid">
+                <span className="col-span-5">Назва продукту</span>
+                <span className="col-span-2">Кількість</span>
+                <span className="col-span-3">Одиниця виміру</span>
+                <span className="col-span-2 text-right">Дії</span>
+              </div>
+
+              {ingredients.map((ing, idx) => {
+                const isToTaste = ing.unit === 'за смаком';
+                const unitOpts = UNITS.includes(ing.unit) ? UNITS : [...UNITS, ing.unit];
+                return (
+                  <div key={ing.id} className="grid grid-cols-1 gap-2 rounded-2xl border border-linen-100 bg-linen-50/60 p-2.5 sm:grid-cols-12 sm:items-center">
+                    <input type="text" value={ing.name} onChange={(e) => setIngredients((p) => p.map((x) => x.id === ing.id ? { ...x, name: e.target.value } : x))} placeholder="Назва продукту" className="rounded-xl border border-linen-200 bg-white px-3 py-2 text-sm sm:col-span-5" />
+                    <div className="grid grid-cols-2 gap-2 sm:col-span-5 sm:grid-cols-5">
+                      <input type="number" step="any" min="0" disabled={isToTaste} value={isToTaste ? '' : ing.amount} onChange={(e) => setIngredients((p) => p.map((x) => x.id === ing.id ? { ...x, amount: e.target.value } : x))} placeholder={isToTaste ? '—' : 'Кількість'} className="rounded-xl border border-linen-200 bg-white px-2.5 py-2 text-sm disabled:bg-linen-100 sm:col-span-2" />
+                      <select value={ing.unit} onChange={(e) => setIngredients((p) => p.map((x) => x.id === ing.id ? { ...x, unit: e.target.value, amount: e.target.value === 'за смаком' ? '' : x.amount } : x))} className="rounded-xl border border-linen-200 bg-white px-2 py-2 text-sm sm:col-span-3">
+                        {unitOpts.map((u) => <option key={u} value={u}>{u}</option>)}
+                      </select>
+                    </div>
+                    <div className="flex items-center justify-end gap-0.5 sm:col-span-2">
+                      <button type="button" disabled={idx === 0} onClick={() => moveItem(setIngredients, idx, -1)} className="rounded-lg p-1.5 text-espresso-600 hover:bg-white disabled:opacity-30"><Icon name="ChevronUp" className="h-4 w-4" /></button>
+                      <button type="button" disabled={idx === ingredients.length - 1} onClick={() => moveItem(setIngredients, idx, 1)} className="rounded-lg p-1.5 text-espresso-600 hover:bg-white disabled:opacity-30"><Icon name="ChevronDown" className="h-4 w-4" /></button>
+                      <button type="button" disabled={ingredients.length === 1} onClick={() => setIngredients((p) => p.filter((x) => x.id !== ing.id))} className="rounded-lg p-1.5 text-rose-600 hover:bg-rose-50 disabled:opacity-30"><Icon name="Trash2" className="h-4 w-4" /></button>
+                    </div>
+                  </div>
+                );
+              })}
+
+              <button type="button" onClick={() => setIngredients((p) => [...p, emptyIng()])} className="flex w-full items-center justify-center gap-1.5 rounded-2xl border border-dashed border-olive-300 bg-olive-50/50 py-2.5 text-xs font-semibold text-olive-700 hover:bg-olive-50">
+                <Icon name="Plus" className="h-4 w-4" /> Додати інгредієнт
+              </button>
+            </section>
+
+            {/* Динамічні кроки приготування */}
+            <section className="space-y-3 rounded-3xl border border-linen-200 bg-white p-5 shadow-soft sm:p-6">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="font-serif text-lg font-bold">Кроки приготування *</h2>
+                  <p className="text-xs text-espresso-600">Перетягуйте або використовуйте стрілки для зміни порядку</p>
+                </div>
+                <button type="button" onClick={() => setSteps((p) => [...p, emptyStep()])} className="inline-flex items-center gap-1.5 rounded-xl bg-terracotta-500 px-3.5 py-2 text-xs font-semibold text-white hover:bg-terracotta-600">
+                  <Icon name="Plus" className="h-3.5 w-3.5" /> Додати крок
+                </button>
+              </div>
+
+              {steps.map((step, i) => (
+                <div
+                  key={step.id}
+                  draggable
+                  onDragStart={() => setDragStepIdx(i)}
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={() => { reorderStep(dragStepIdx, i); setDragStepIdx(null); }}
+                  onDragEnd={() => setDragStepIdx(null)}
+                  className={`rounded-2xl border p-3.5 ${dragStepIdx === i ? 'border-terracotta-400 bg-terracotta-50/40 opacity-75' : 'border-linen-200/80 bg-linen-50/60'}`}
+                >
+                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="cursor-grab text-espresso-600/60"><Icon name="GripVertical" className="h-4 w-4" /></span>
+                      <span className="rounded-full bg-terracotta-100 px-2.5 py-0.5 text-xs font-bold text-terracotta-700">Крок {i + 1}</span>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <label className="inline-flex items-center gap-1 text-xs text-espresso-600">
+                        Таймер (хв):
+                        <input type="number" min="0" value={step.timerMinutes || ''} onChange={(e) => setSteps((p) => p.map((x) => x.id === step.id ? { ...x, timerMinutes: e.target.value } : x))} className="w-16 rounded-lg border border-linen-200 bg-white px-2 py-1 text-xs" />
+                      </label>
+                      <button type="button" disabled={i === 0} onClick={() => moveItem(setSteps, i, -1)} className="rounded-lg p-1.5 text-espresso-600 hover:bg-white disabled:opacity-30"><Icon name="ChevronUp" className="h-4 w-4" /></button>
+                      <button type="button" disabled={i === steps.length - 1} onClick={() => moveItem(setSteps, i, 1)} className="rounded-lg p-1.5 text-espresso-600 hover:bg-white disabled:opacity-30"><Icon name="ChevronDown" className="h-4 w-4" /></button>
+                      <button type="button" disabled={steps.length === 1} onClick={() => setSteps((p) => p.filter((x) => x.id !== step.id))} className="rounded-lg p-1.5 text-rose-600 hover:bg-rose-50 disabled:opacity-30"><Icon name="Trash2" className="h-4 w-4" /></button>
+                    </div>
+                  </div>
+                  <textarea rows={2} value={step.text} onChange={(e) => setSteps((p) => p.map((x) => x.id === step.id ? { ...x, text: e.target.value } : x))} placeholder="Опишіть цей етап приготування..." className="w-full rounded-xl border border-linen-200 bg-white px-3 py-2 text-sm" />
+                </div>
+              ))}
+
+              <button type="button" onClick={() => setSteps((p) => [...p, emptyStep()])} className="flex w-full items-center justify-center gap-1.5 rounded-2xl border border-dashed border-terracotta-300 bg-terracotta-50/40 py-2.5 text-xs font-semibold text-terracotta-700 hover:bg-terracotta-50">
+                <Icon name="Plus" className="h-4 w-4" /> Додати крок
+              </button>
+            </section>
+
+            {/* Власні нотатки та поради */}
+            <section className="space-y-4 rounded-3xl border border-amber-200/80 bg-gradient-to-br from-white to-amber-50/40 p-5 shadow-soft sm:p-6">
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-100 text-amber-800">
+                  <Icon name="StickyNote" className="h-4 w-4" />
+                </div>
+                <div>
+                  <h2 className="font-serif text-lg font-bold">Власні нотатки та поради</h2>
+                  <p className="text-xs text-espresso-600">Сімейні секрети, варіанти подачі або заміни продуктів</p>
+                </div>
+              </div>
+              <textarea rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Запишіть власні секрети або поради до страви..." className="w-full rounded-xl border border-linen-200 bg-white px-3.5 py-2.5 text-sm" />
+              <div>
+                <label className="mb-1.5 block text-xs font-semibold uppercase text-espresso-600">Теги (через кому, необов’язково)</label>
+                <input type="text" value={tagsText} onChange={(e) => setTagsText(e.target.value)} placeholder="домашнє, святкове, швидко" className="w-full rounded-xl border border-linen-200 bg-white px-3.5 py-2.5 text-sm" />
+              </div>
+            </section>
+
+            <div className="flex justify-end gap-3">
+              <button type="button" onClick={onCancel} className="rounded-2xl border border-linen-200 bg-white px-5 py-3 text-sm font-semibold text-espresso-700">Скасувати</button>
+              <button type="submit" className="inline-flex items-center gap-2 rounded-2xl bg-terracotta-500 px-6 py-3 text-sm font-semibold text-white shadow-soft hover:bg-terracotta-600">
+                <Icon name="Check" className="h-4 w-4" /> {isEdit ? 'Зберегти зміни' : 'Зберегти рецепт'}
+              </button>
+            </div>
+          </form>
+        );
+      }
+
+      function SettingsModal({ recipesCount, onClose, onExport, onImportFile, onResetDemo }) {
+        const [importMode, setImportMode] = useState('merge');
+        const [confirmReset, setConfirmReset] = useState(false);
+        const fileRef = useRef(null);
+        const storageKb = getLocalStorageUsageKb();
+        const storagePct = Math.min(100, Math.round((storageKb / 5120) * 100));
+
+        return (
+          <div className="fixed inset-0 z-50 flex items-end justify-center bg-espresso-900/50 backdrop-blur-sm sm:items-center sm:p-4" onClick={onClose}>
+            <div onClick={(e) => e.stopPropagation()} className="animate-fade-up w-full max-w-lg overflow-hidden rounded-t-3xl bg-linen-50 shadow-2xl sm:rounded-3xl">
+              <div className="flex items-center justify-between border-b border-linen-200 bg-white px-5 py-4 sm:px-6">
+                <div>
+                  <h2 className="font-serif text-xl font-bold">Налаштування та резервна копія</h2>
+                  <p className="text-xs text-espresso-600">Експорт, імпорт бази рецептів (JSON) та керування даними</p>
+                </div>
+                <button type="button" onClick={onClose} className="flex h-9 w-9 items-center justify-center rounded-xl border border-linen-200 text-espresso-700 hover:bg-linen-100">
+                  <Icon name="X" className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="space-y-5 p-5 sm:p-6">
+                <section className="space-y-4 rounded-3xl border border-linen-200 bg-white p-5 shadow-soft">
+                  <div className="flex items-start gap-3">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-terracotta-50 text-terracotta-600">
+                      <Icon name="FileJson" className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <h3 className="font-serif text-lg font-bold">Експорт / Імпорт бази рецептів (JSON)</h3>
+                      <p className="mt-0.5 text-xs leading-relaxed text-espresso-600">
+                        Завантажте резервну копію всіх своїх рецептів, святкового меню та списку покупок одним файлом або перенесіть на інший пристрій.
+                      </p>
+                    </div>
+                  </div>
+
+                  <button type="button" onClick={onExport} className="flex w-full items-center justify-center gap-2 rounded-2xl bg-espresso-900 px-4 py-3 text-sm font-semibold text-white shadow-soft hover:bg-espresso-800">
+                    <Icon name="Download" className="h-4 w-4" /> Завантажити резервну копію (JSON)
+                  </button>
+
+                  <div className="space-y-2.5 border-t border-linen-100 pt-4">
+                    <p className="text-xs font-semibold uppercase text-espresso-600">Режим імпорту з файлу</p>
+                    <div className="grid grid-cols-2 gap-2">
+                      <button type="button" onClick={() => setImportMode('merge')} className={`flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold ${importMode === 'merge' ? 'border-olive-600 bg-olive-50 text-olive-800' : 'border-linen-200 bg-linen-50/60 text-espresso-700'}`}>
+                        {importMode === 'merge' && <Icon name="Check" className="h-3.5 w-3.5" />} Додати до наявних
+                      </button>
+                      <button type="button" onClick={() => setImportMode('replace')} className={`flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold ${importMode === 'replace' ? 'border-terracotta-500 bg-terracotta-50 text-terracotta-800' : 'border-linen-200 bg-linen-50/60 text-espresso-700'}`}>
+                        {importMode === 'replace' && <Icon name="Check" className="h-3.5 w-3.5" />} Замінити всю базу
+                      </button>
+                    </div>
+                    <input ref={fileRef} type="file" accept="application/json,.json" onChange={(e) => { const f = e.target.files?.[0]; if (f) onImportFile(f, importMode); e.target.value = ''; }} className="hidden" />
+                    <button type="button" onClick={() => fileRef.current?.click()} className="flex w-full items-center justify-center gap-2 rounded-2xl border border-terracotta-200 bg-terracotta-50 px-4 py-3 text-sm font-semibold text-terracotta-700 hover:bg-terracotta-100">
+                      <Icon name="Upload" className="h-4 w-4" /> Імпортувати рецепти з JSON
+                    </button>
+                  </div>
+                </section>
+
+                <section className="rounded-3xl border border-linen-200 bg-white p-4 shadow-soft">
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <span className="inline-flex items-center gap-1.5 font-semibold text-espresso-800">
+                      <Icon name="HardDrive" className="h-4 w-4 text-olive-600" /> Локальне сховище (localStorage)
+                    </span>
+                    <span className="font-medium text-espresso-600">
+                      {recipesCount} {pluralize(recipesCount, ['рецепт', 'рецепти', 'рецептів'])} · ~{storageKb} КБ
+                    </span>
+                  </div>
+                  <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-linen-100">
+                    <div className="h-full rounded-full bg-olive-600" style={{ width: `${Math.max(3, storagePct)}%` }} />
+                  </div>
+                </section>
+
+                <div className="flex items-center justify-between gap-3 pt-1">
+                  {!confirmReset ? (
+                    <button type="button" onClick={() => setConfirmReset(true)} className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold text-espresso-600 hover:bg-linen-200/70">
+                      <Icon name="RotateCcw" className="h-3.5 w-3.5" /> Відновити 4 стартові рецепти
+                    </button>
+                  ) : (
+                    <div className="flex flex-wrap items-center gap-2 rounded-xl bg-amber-50 px-3 py-2">
+                      <span className="text-xs font-medium text-amber-900">Повернути початкову базу?</span>
+                      <button type="button" onClick={() => { onResetDemo(); setConfirmReset(false); onClose(); }} className="rounded-lg bg-terracotta-500 px-2.5 py-1 text-xs font-semibold text-white">Так</button>
+                      <button type="button" onClick={() => setConfirmReset(false)} className="rounded-lg bg-white px-2.5 py-1 text-xs font-semibold">Ні</button>
+                    </div>
+                  )}
+                  <button type="button" onClick={onClose} className="rounded-xl border border-linen-200 bg-white px-4 py-2 text-xs font-semibold text-espresso-800">Готово</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      }
+
+      function FeastAndShoppingView({ recipes, feastMenu, setFeastMenu, recipeShoppingEntries, setRecipeShoppingEntries, manualItems, setManualItems, checkedKeys, setCheckedKeys, onOpenRecipe, onNotify }) {
+        const [panel, setPanel] = useState('shopping');
+        const [picker, setPicker] = useState(false);
+        const [itemName, setItemName] = useState('');
+        const [itemQty, setItemQty] = useState('');
+        const [confirmClearAll, setConfirmClearAll] = useState(false);
+
+        const mergedIngredients = useMemo(() => buildUnifiedShoppingList(feastMenu.items, recipes, recipeShoppingEntries), [feastMenu.items, recipes, recipeShoppingEntries]);
+        const standaloneRecipes = useMemo(() => {
+          const feastIds = new Set(feastMenu.items.map((i) => i.recipeId));
+          return recipeShoppingEntries.filter((e) => !feastIds.has(e.recipeId));
+        }, [feastMenu.items, recipeShoppingEntries]);
+        const planned = useMemo(() => feastMenu.items.map((e) => { const r = recipes.find((x) => x.id === e.recipeId); return r ? { ...e, recipe: r } : null; }).filter(Boolean), [feastMenu.items, recipes]);
+        const available = useMemo(() => { const ids = new Set(feastMenu.items.map((i) => i.recipeId)); return recipes.filter((r) => !ids.has(r.id)); }, [recipes, feastMenu.items]);
+
+        const totalCount = mergedIngredients.length + manualItems.length;
+        const doneCount = mergedIngredients.filter((i) => checkedKeys[`auto:${i.key}`]).length + manualItems.filter((i) => i.checked).length;
+
+        const addManual = (e) => {
+          e.preventDefault();
+          if (!itemName.trim()) return;
+          setManualItems((p) => [{ id: `m-${Date.now()}`, name: itemName.trim(), amount: itemQty.trim(), unit: '', source: 'Побутові та інші товари', checked: false }, ...p]);
+          setItemName(''); setItemQty('');
+        };
+
+        const copyList = async () => {
+          const lines = [`🛒 ${feastMenu.title || 'Список покупок'}`, ''];
+          mergedIngredients.forEach((i) => {
+            const m = [i.displayAmount, i.unit].filter(Boolean).join(' ');
+            lines.push(`${checkedKeys[`auto:${i.key}`] ? '✅' : '⬜'} ${i.name}${m ? ` — ${m}` : ''}`);
+          });
+          manualItems.forEach((i) => {
+            const m = [i.amount, i.unit].filter(Boolean).join(' ');
+            lines.push(`${i.checked ? '✅' : '⬜'} ${i.name}${m ? ` — ${m}` : ''}`);
+          });
+          try { await navigator.clipboard.writeText(lines.join('\n')); onNotify('Список покупок скопійовано!'); } catch {}
+        };
+
+        const clearAll = () => {
+          setManualItems([]);
+          setRecipeShoppingEntries([]);
+          setCheckedKeys({});
+          setFeastMenu((p) => ({ ...p, items: [] }));
+          setConfirmClearAll(false);
+          onNotify('Список покупок повністю очищено');
+        };
+
+        return (
+          <div className="animate-fade-up space-y-6 pb-8">
+            <section className="rounded-3xl border border-linen-200 bg-gradient-to-br from-white via-linen-50 to-olive-50/60 p-5 shadow-soft sm:p-6">
+              <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
+                <div className="flex-1 space-y-2">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-olive-100 px-3 py-1 text-xs font-semibold text-olive-700">
+                    <Icon name="Sparkles" className="h-3.5 w-3.5" /> Список покупок та Застілля
+                  </span>
+                  <input type="text" value={feastMenu.title} onChange={(e) => setFeastMenu((p) => ({ ...p, title: e.target.value }))} placeholder="Назва застілля..." className="w-full bg-transparent font-serif text-2xl font-bold focus:outline-none sm:text-3xl" />
+                </div>
+                <div className="flex flex-wrap items-center gap-3">
+                  <div className="flex items-center gap-2 rounded-2xl border border-linen-200 bg-white px-3.5 py-2">
+                    <Icon name="Users" className="h-4 w-4 text-olive-600" />
+                    <span className="text-xs font-medium text-espresso-600">Гостей:</span>
+                    <button type="button" onClick={() => setFeastMenu((p) => ({ ...p, guests: Math.max(1, (p.guests || 4) - 1) }))} className="flex h-6 w-6 items-center justify-center rounded-lg bg-linen-100"><Icon name="Minus" className="h-3 w-3" /></button>
+                    <span className="min-w-[20px] text-center text-sm font-bold">{feastMenu.guests || 4}</span>
+                    <button type="button" onClick={() => setFeastMenu((p) => ({ ...p, guests: Math.min(50, (p.guests || 4) + 1) }))} className="flex h-6 w-6 items-center justify-center rounded-lg bg-linen-100"><Icon name="Plus" className="h-3 w-3" /></button>
+                  </div>
+                  {planned.length > 0 && (
+                    <button type="button" onClick={() => { setFeastMenu((p) => ({ ...p, items: p.items.map((x) => ({ ...x, servings: p.guests || 4 })) })); onNotify('Порції оновлено під кількість гостей'); }} className="rounded-2xl bg-olive-600 px-3.5 py-2.5 text-xs font-semibold text-white hover:bg-olive-700">
+                      Перерахувати під гостей
+                    </button>
+                  )}
+                </div>
+              </div>
+            </section>
+
+            <div className="grid grid-cols-2 gap-1.5 rounded-2xl border border-linen-200 bg-white p-1.5 lg:hidden">
+              <button type="button" onClick={() => setPanel('shopping')} className={`flex items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-semibold ${panel === 'shopping' ? 'bg-terracotta-500 text-white' : 'text-espresso-700'}`}>
+                <Icon name="ShoppingBag" className="h-4 w-4" /> Покупки ({totalCount - doneCount})
+              </button>
+              <button type="button" onClick={() => setPanel('feast')} className={`flex items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-semibold ${panel === 'feast' ? 'bg-espresso-900 text-white' : 'text-espresso-700'}`}>
+                <Icon name="UtensilsCrossed" className="h-4 w-4" /> Меню ({planned.length})
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+              {/* Список покупок */}
+              <section className={`lg:order-2 lg:col-span-7 ${panel === 'shopping' ? 'block' : 'hidden lg:block'}`}>
+                <div className="rounded-3xl border border-linen-200 bg-white p-5 shadow-soft sm:p-6">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div>
+                      <h2 className="font-serif text-xl font-bold sm:text-2xl">Список покупок</h2>
+                      <p className="text-xs text-espresso-600">Однакові інгредієнти з різних рецептів об’єднуються автоматично</p>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {totalCount > 0 && (
+                        <button type="button" onClick={copyList} className="inline-flex items-center gap-1.5 rounded-xl border border-linen-200 bg-linen-50 px-3 py-2 text-xs font-semibold">
+                          <Icon name="Copy" className="h-3.5 w-3.5 text-terracotta-500" /> Копіювати
+                        </button>
+                      )}
+                      {doneCount > 0 && (
+                        <button type="button" onClick={() => { setManualItems((p) => p.filter((x) => !x.checked)); setCheckedKeys({}); onNotify('Куплені позначки очищено'); }} className="rounded-xl border border-olive-200 bg-olive-50 px-3 py-2 text-xs font-semibold text-olive-700">
+                          Очистити куплені
+                        </button>
+                      )}
+                      {totalCount > 0 && !confirmClearAll && (
+                        <button type="button" onClick={() => setConfirmClearAll(true)} className="inline-flex items-center gap-1 rounded-xl border border-rose-200 px-3 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-50">
+                          <Icon name="Trash2" className="h-3.5 w-3.5" /> Очистити список
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  {confirmClearAll && (
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-2.5">
+                      <span className="text-xs font-semibold text-rose-800">Очистити весь список покупок і страви з меню?</span>
+                      <div className="flex gap-2">
+                        <button type="button" onClick={clearAll} className="rounded-xl bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white">Так, очистити</button>
+                        <button type="button" onClick={() => setConfirmClearAll(false)} className="rounded-xl bg-white px-3 py-1.5 text-xs font-semibold">Скасувати</button>
+                      </div>
+                    </div>
+                  )}
+
+                  {standaloneRecipes.length > 0 && (
+                    <div className="mt-4 flex flex-wrap items-center gap-2">
+                      <span className="text-[11px] font-semibold uppercase text-espresso-600">Додані рецепти:</span>
+                      {standaloneRecipes.map((entry) => (
+                        <span key={entry.recipeId} className="inline-flex items-center gap-1.5 rounded-full border border-terracotta-200 bg-terracotta-50 px-3 py-1 text-xs font-semibold text-terracotta-700">
+                          <span>{entry.recipeTitle} ({entry.servings} порц.)</span>
+                          <button type="button" onClick={() => setRecipeShoppingEntries((p) => p.filter((x) => x.recipeId !== entry.recipeId))} className="rounded-full p-0.5 hover:bg-terracotta-100"><Icon name="X" className="h-3 w-3" /></button>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+
+                  {totalCount > 0 && (
+                    <div className="mt-4">
+                      <div className="mb-1 flex justify-between text-xs text-espresso-600">
+                        <span>Куплено {doneCount} із {totalCount}</span>
+                        <span>{Math.round((doneCount / totalCount) * 100)}%</span>
+                      </div>
+                      <div className="h-2 w-full overflow-hidden rounded-full bg-linen-100">
+                        <div className="h-full rounded-full bg-olive-600 transition-all" style={{ width: `${(doneCount / totalCount) * 100}%` }} />
+                      </div>
+                    </div>
+                  )}
+
+                  <form onSubmit={addManual} className="mt-4 flex flex-wrap gap-2 sm:flex-nowrap">
+                    <input type="text" value={itemName} onChange={(e) => setItemName(e.target.value)} placeholder="Додати побутові товари (серветки, вода, фольга...)" className="min-w-[160px] flex-1 rounded-xl border border-linen-200 bg-linen-50/70 px-3.5 py-2.5 text-sm" />
+                    <input type="text" value={itemQty} onChange={(e) => setItemQty(e.target.value)} placeholder="К-сть" className="w-24 rounded-xl border border-linen-200 bg-linen-50/70 px-3 py-2.5 text-sm" />
+                    <button type="submit" className="rounded-xl bg-terracotta-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-terracotta-600">Додати</button>
+                  </form>
+
+                  {totalCount === 0 ? (
+                    <div className="mt-6 rounded-2xl bg-linen-50 p-8 text-center">
+                      <Icon name="ShoppingBag" className="mx-auto h-9 w-9 text-linen-300" />
+                      <p className="mt-2 text-sm font-semibold">Список покупок порожній</p>
+                      <p className="mt-1 text-xs text-espresso-600">Додайте страви до меню, натисніть «Додати інгредієнти до списку покупок» у рецепті або додайте побутові товари вище.</p>
+                    </div>
+                  ) : (
+                    <div className="mt-5 space-y-5">
+                      {mergedIngredients.length > 0 && (
+                        <div>
+                          <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-olive-700">Продукти для рецептів ({mergedIngredients.length})</h3>
+                          <ul className="divide-y divide-linen-100">
+                            {mergedIngredients.map((item) => {
+                              const checked = !!checkedKeys[`auto:${item.key}`];
+                              const measure = [item.displayAmount, item.unit].filter(Boolean).join(' ');
+                              return (
+                                <li key={item.key}>
+                                  <button type="button" onClick={() => setCheckedKeys((p) => ({ ...p, [`auto:${item.key}`]: !p[`auto:${item.key}`] }))} className="flex w-full items-start justify-between gap-3 py-2.5 text-left">
+                                    <div className="flex items-start gap-3">
+                                      <span className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border ${checked ? 'border-olive-600 bg-olive-600 text-white' : 'border-linen-300 bg-white'}`}>
+                                        {checked && <Icon name="Check" className="h-3.5 w-3.5" />}
+                                      </span>
+                                      <div>
+                                        <p className={`text-sm font-medium sm:text-base ${checked ? 'text-espresso-600/50 line-through' : 'text-espresso-900'}`}>{item.name}</p>
+                                        {item.sources.length > 0 && <p className="text-[11px] text-espresso-600/75">{item.sources.join(' · ')}</p>}
+                                      </div>
+                                    </div>
+                                    {measure && <span className={`shrink-0 text-sm font-bold ${checked ? 'text-espresso-600/40 line-through' : 'text-terracotta-600'}`}>{measure}</span>}
+                                  </button>
+                                </li>
+                              );
+                            })}
+                          </ul>
+                        </div>
+                      )}
+
+                      {manualItems.length > 0 && (
+                        <div>
+                          <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-terracotta-700">Побутові та додаткові товари ({manualItems.length})</h3>
+                          <ul className="divide-y divide-linen-100">
+                            {manualItems.map((item) => (
+                              <li key={item.id} className="flex items-center justify-between gap-2 py-2.5">
+                                <button type="button" onClick={() => setManualItems((p) => p.map((x) => x.id === item.id ? { ...x, checked: !x.checked } : x))} className="flex flex-1 items-center gap-3 text-left">
+                                  <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border ${item.checked ? 'border-olive-600 bg-olive-600 text-white' : 'border-linen-300 bg-white'}`}>
+                                    {item.checked && <Icon name="Check" className="h-3.5 w-3.5" />}
+                                  </span>
+                                  <span className={`text-sm font-medium sm:text-base ${item.checked ? 'text-espresso-600/50 line-through' : 'text-espresso-900'}`}>{item.name}</span>
+                                </button>
+                                <div className="flex items-center gap-2">
+                                  <span className="text-sm font-bold text-terracotta-600">{[item.amount, item.unit].filter(Boolean).join(' ')}</span>
+                                  <button type="button" onClick={() => setManualItems((p) => p.filter((x) => x.id !== item.id))} className="p-1 text-espresso-600 hover:text-rose-600"><Icon name="Trash2" className="h-4 w-4" /></button>
+                                </div>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </section>
+
+              {/* Святкове меню */}
+              <section className={`space-y-4 lg:order-1 lg:col-span-5 ${panel === 'feast' ? 'block' : 'hidden lg:block'}`}>
+                <div className="flex items-center justify-between">
+                  <h2 className="font-serif text-xl font-bold">Святкове меню</h2>
+                  <button type="button" onClick={() => setPicker((v) => !v)} className="inline-flex items-center gap-1.5 rounded-xl bg-terracotta-50 px-3 py-2 text-xs font-semibold text-terracotta-700">
+                    <Icon name="Plus" className="h-3.5 w-3.5" /> Додати страву
+                  </button>
+                </div>
+
+                {picker && (
+                  <div className="space-y-2 rounded-2xl border border-terracotta-200 bg-terracotta-50/50 p-4">
+                    {available.length === 0 ? (
+                      <p className="text-xs text-espresso-600">Усі рецепти вже додані до меню.</p>
+                    ) : available.map((r) => (
+                      <button key={r.id} type="button" onClick={() => { setFeastMenu((p) => ({ ...p, items: [...p.items, { recipeId: r.id, servings: p.guests || r.servings || 4 }] })); onNotify(`«${r.title}» додано`); }} className="flex w-full items-center justify-between rounded-xl bg-white p-2.5 text-left shadow-sm">
+                        <span className="truncate text-sm font-semibold">{r.title}</span>
+                        <Icon name="Plus" className="h-4 w-4 text-olive-700" />
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                <div className="space-y-3">
+                  {planned.map(({ recipe, servings }) => (
+                    <div key={recipe.id} className="flex items-center gap-3 rounded-2xl border border-linen-200 bg-white p-3 shadow-soft">
+                      <button type="button" onClick={() => onOpenRecipe(recipe)} className="h-16 w-16 shrink-0 overflow-hidden rounded-xl">
+                        <RecipeCover image={recipe.image} title={recipe.title} category={recipe.category} className="h-full w-full" />
+                      </button>
+                      <div className="min-w-0 flex-1">
+                        <button type="button" onClick={() => onOpenRecipe(recipe)} className="truncate text-left font-serif text-base font-bold hover:text-terracotta-600">{recipe.title}</button>
+                        <div className="mt-2 flex items-center justify-between">
+                          <div className="inline-flex items-center gap-1.5 rounded-xl bg-linen-100 px-2 py-1">
+                            <button type="button" onClick={() => setFeastMenu((p) => ({ ...p, items: p.items.map((x) => x.recipeId === recipe.id ? { ...x, servings: Math.max(1, x.servings - 1) } : x) }))} className="flex h-5 w-5 items-center justify-center rounded-md bg-white"><Icon name="Minus" className="h-3 w-3" /></button>
+                            <span className="px-1 text-xs font-semibold">{servings} порц.</span>
+                            <button type="button" onClick={() => setFeastMenu((p) => ({ ...p, items: p.items.map((x) => x.recipeId === recipe.id ? { ...x, servings: Math.min(40, x.servings + 1) } : x) }))} className="flex h-5 w-5 items-center justify-center rounded-md bg-white"><Icon name="Plus" className="h-3 w-3" /></button>
+                          </div>
+                          <button type="button" onClick={() => setFeastMenu((p) => ({ ...p, items: p.items.filter((x) => x.recipeId !== recipe.id) }))} className="rounded-lg p-1.5 text-espresso-600 hover:bg-rose-50 hover:text-rose-600">
+                            <Icon name="Trash2" className="h-4 w-4" />
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            </div>
+          </div>
+        );
+      }
+
+      /* ================= ГОЛОВНИЙ ДОДАТОК ================= */
+      function App() {
+        const [recipes, setRecipes] = useLocalStorage('zastillia_recipes_v1', INITIAL_RECIPES);
+        const [feastMenu, setFeastMenu] = useLocalStorage('zastillia_feast_v1', INITIAL_FEAST_MENU);
+        const [recipeShoppingEntries, setRecipeShoppingEntries] = useLocalStorage('zastillia_shopping_recipes_v1', []);
+        const [manualShopping, setManualShopping] = useLocalStorage('zastillia_shopping_manual_v1', []);
+        const [checkedShopping, setCheckedShopping] = useLocalStorage('zastillia_shopping_checked_v1', {});
+
+        useEffect(() => {
+          setRecipes((prev) => {
+            const norm = normalizeSavedRecipes(prev);
+            return JSON.stringify(norm) !== JSON.stringify(prev) ? norm : prev;
+          });
+        }, [setRecipes]);
+
+        const [activeTab, setActiveTab] = useState('recipes');
+        const [editingRecipe, setEditingRecipe] = useState(null);
+        const [selectedId, setSelectedId] = useState(null);
+        const [settingsOpen, setSettingsOpen] = useState(false);
+        const [search, setSearch] = useState('');
+        const [category, setCategory] = useState('all');
+        const [onlyFav, setOnlyFav] = useState(false);
+        const [sortBy, setSortBy] = useState('newest');
+        const [toast, setToast] = useState(null);
+        const toastRef = useRef(null);
+
+        const notify = (msg) => {
+          setToast(msg);
+          if (toastRef.current) clearTimeout(toastRef.current);
+          toastRef.current = setTimeout(() => setToast(null), 3200);
+        };
+
+        const selectedRecipe = useMemo(() => recipes.find((r) => r.id === selectedId) || null, [recipes, selectedId]);
+        const feastIds = useMemo(() => new Set(feastMenu.items.map((i) => i.recipeId)), [feastMenu.items]);
+
+        const matchesCategory = (r, catId) => {
+          if (catId === 'all') return true;
+          if (catId === 'Святковий стіл') return r.category === 'Святковий стіл' || Boolean(r.isFestive) || feastIds.has(r.id);
+          return r.category === catId;
+        };
+
+        const badgeCount = useMemo(() => {
+          const auto = buildUnifiedShoppingList(feastMenu.items, recipes, recipeShoppingEntries).filter((i) => !checkedShopping[`auto:${i.key}`]).length;
+          const man = manualShopping.filter((i) => !i.checked).length;
+          return auto + man;
+        }, [feastMenu.items, recipes, recipeShoppingEntries, checkedShopping, manualShopping]);
+
+        const filtered = useMemo(() => {
+          const q = search.trim().toLowerCase();
+          return recipes
+            .map((r) => ({
+              recipe: r,
+              matchedIngredients: q
+                ? (r.ingredients || []).filter((i) => i.name.toLowerCase().includes(q)).map((i) => i.name)
+                : [],
+            }))
+            .filter(({ recipe, matchedIngredients }) => {
+              if (!matchesCategory(recipe, category)) return false;
+              if (onlyFav && !recipe.isFavorite) return false;
+              if (!q) return true;
+              return (
+                recipe.title.toLowerCase().includes(q) ||
+                (recipe.description || '').toLowerCase().includes(q) ||
+                matchedIngredients.length > 0
+              );
+            })
+            .sort((a, b) => {
+              if (sortBy === 'fastest') return (Number(a.recipe.cookTime) || 0) - (Number(b.recipe.cookTime) || 0);
+              if (sortBy === 'title') return a.recipe.title.localeCompare(b.recipe.title, 'uk');
+              return new Date(b.recipe.createdAt || 0) - new Date(a.recipe.createdAt || 0);
+            });
+        }, [recipes, category, onlyFav, search, sortBy, feastIds]);
+
+        const categoryCounts = useMemo(() => {
+          const c = {};
+          CATEGORIES.forEach((cat) => {
+            c[cat.id] = recipes.filter((r) => matchesCategory(r, cat.id)).length;
+          });
+          return c;
+        }, [recipes, feastIds]);
+
+        const toggleFeast = (recipe, customServings) => {
+          if (feastIds.has(recipe.id)) {
+            setFeastMenu((p) => ({ ...p, items: p.items.filter((i) => i.recipeId !== recipe.id) }));
+            notify(`«${recipe.title}» прибрано зі святкового меню`);
+          } else {
+            setFeastMenu((p) => ({ ...p, items: [...p.items, { recipeId: recipe.id, servings: customServings || p.guests || recipe.servings || 4 }] }));
+            notify(`«${recipe.title}» додано у святкове меню`);
+          }
+        };
+
+        const addRecipeToShopping = (entry) => {
+          if (feastIds.has(entry.recipeId)) {
+            setFeastMenu((p) => ({ ...p, items: p.items.map((x) => x.recipeId === entry.recipeId ? { ...x, servings: entry.servings } : x) }));
+            return;
+          }
+          setRecipeShoppingEntries((p) => p.some((e) => e.recipeId === entry.recipeId) ? p.map((e) => e.recipeId === entry.recipeId ? entry : e) : [...p, entry]);
+        };
+
+        const exportData = () => {
+          const blob = new Blob([JSON.stringify({ app: 'Застілля', version: 2, exportedAt: new Date().toISOString(), recipes, feastMenu, recipeShoppingEntries, manualShoppingItems: manualShopping }, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `zastillia-backup-${new Date().toISOString().slice(0, 10)}.json`;
+          a.click();
+          URL.revokeObjectURL(url);
+          notify('Резервну копію бази рецептів збережено (JSON)');
+        };
+
+        const importData = (file, mode = 'merge') => {
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            try {
+              const d = JSON.parse(ev.target.result);
+              const raw = Array.isArray(d) ? d : d.recipes;
+              if (!Array.isArray(raw) || !raw.length) return notify('У файлі не знайдено рецептів');
+              const list = normalizeSavedRecipes(raw);
+              if (mode === 'replace') {
+                setRecipes(list);
+                if (d.feastMenu?.items) setFeastMenu(d.feastMenu);
+                if (Array.isArray(d.recipeShoppingEntries)) setRecipeShoppingEntries(d.recipeShoppingEntries);
+                if (Array.isArray(d.manualShoppingItems)) setManualShopping(d.manualShoppingItems);
+                notify(`Базу оновлено: імпортовано ${list.length} рецептів`);
+              } else {
+                setRecipes((prev) => {
+                  const map = new Map(prev.map((r) => [r.id, r]));
+                  list.forEach((r) => map.set(r.id, r));
+                  return Array.from(map.values());
+                });
+                notify(`Додано/оновлено ${list.length} рецептів`);
+              }
+              setSettingsOpen(false);
+            } catch { notify('Помилка читання JSON'); }
+          };
+          reader.readAsText(file);
+        };
+
+        return (
+          <div className="min-h-screen bg-linen-50 pb-24 text-espresso-900 md:pb-12">
+            <Navigation
+              activeTab={activeTab}
+              onTabChange={(t) => { setSelectedId(null); if (t !== 'add') setEditingRecipe(null); setActiveTab(t); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+              shoppingBadgeCount={badgeCount}
+              feastCount={feastMenu.items.length}
+              onOpenSettings={() => setSettingsOpen(true)}
+            />
+
+            <main className="mx-auto max-w-6xl px-4 pt-6 sm:px-6 sm:pt-8">
+              {selectedRecipe ? (
+                <RecipeDetailPage
+                  recipe={selectedRecipe}
+                  isInFeast={feastIds.has(selectedRecipe.id)}
+                  onBack={() => setSelectedId(null)}
+                  onToggleFavorite={(id) => setRecipes((p) => p.map((x) => x.id === id ? { ...x, isFavorite: !x.isFavorite } : x))}
+                  onToggleFeast={toggleFeast}
+                  onAddToShopping={addRecipeToShopping}
+                  onEdit={(r) => { setSelectedId(null); setEditingRecipe(r); setActiveTab('add'); }}
+                  onDelete={(id) => {
+                    setRecipes((p) => p.filter((x) => x.id !== id));
+                    setFeastMenu((p) => ({ ...p, items: p.items.filter((x) => x.recipeId !== id) }));
+                    setRecipeShoppingEntries((p) => p.filter((x) => x.recipeId !== id));
+                    setSelectedId(null);
+                    notify('Рецепт видалено');
+                  }}
+                  onNotify={notify}
+                />
+              ) : (
+                <>
+                  {activeTab === 'recipes' && (
+                    <div className="animate-fade-up space-y-6">
+                      <section className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
+                        <div>
+                          <div className="inline-flex items-center gap-1.5 rounded-full bg-terracotta-50 px-3 py-1 text-xs font-semibold text-terracotta-700">
+                            <Icon name="Sparkles" className="h-3.5 w-3.5" /> Домашня кулінарна книга
+                          </div>
+                          <h1 className="mt-2 font-serif text-3xl font-bold sm:text-4xl">Ваші рецепти</h1>
+                          <p className="mt-1 text-sm text-espresso-600">
+                            Збережено {recipes.length} {pluralize(recipes.length, ['рецепт', 'рецепти', 'рецептів'])} · автоматично зберігається у браузері
+                          </p>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2.5 sm:flex-nowrap">
+                          <div className="relative flex-1 sm:w-80">
+                            <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-espresso-600/60">
+                              <Icon name="Search" className="h-4 w-4" />
+                            </span>
+                            <input
+                              type="text"
+                              value={search}
+                              onChange={(e) => setSearch(e.target.value)}
+                              placeholder="Пошук за назвою або інгредієнтом..."
+                              className="w-full rounded-2xl border border-linen-200 bg-white py-2.5 pl-10 pr-8 text-sm shadow-soft focus:border-terracotta-400 focus:outline-none"
+                            />
+                            {search && (
+                              <button type="button" onClick={() => setSearch('')} className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1 text-espresso-600 hover:bg-linen-100">
+                                <Icon name="X" className="h-3.5 w-3.5" />
+                              </button>
+                            )}
+                          </div>
+                          <button type="button" onClick={() => setOnlyFav((v) => !v)} className={`inline-flex items-center gap-1.5 rounded-2xl border px-3.5 py-2.5 text-sm font-semibold shadow-soft ${onlyFav ? 'border-terracotta-500 bg-terracotta-500 text-white' : 'border-linen-200 bg-white text-espresso-700'}`}>
+                            <Icon name="Heart" className="h-4 w-4" fill={onlyFav ? 'currentColor' : 'none'} />
+                            <span className="hidden sm:inline">Обрані</span>
+                          </button>
+                          <select value={sortBy} onChange={(e) => setSortBy(e.target.value)} className="rounded-2xl border border-linen-200 bg-white px-3.5 py-2.5 text-sm font-medium shadow-soft">
+                            <option value="newest">Новіші</option>
+                            <option value="fastest">Швидші</option>
+                            <option value="title">За назвою</option>
+                          </select>
+                        </div>
+                      </section>
+
+                      <div className="no-scrollbar -mx-4 flex items-center gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
+                        {CATEGORIES.map((cat) => {
+                          const cnt = categoryCounts[cat.id] || 0;
+                          const sel = category === cat.id;
+                          return (
+                            <button key={cat.id} type="button" onClick={() => setCategory(cat.id)} className={`inline-flex shrink-0 items-center gap-2 rounded-full border px-4 py-2 text-xs font-semibold sm:text-sm ${sel ? 'border-espresso-900 bg-espresso-900 text-white shadow-soft' : 'border-linen-200 bg-white text-espresso-700 hover:bg-linen-100'}`}>
+                              <span>{cat.label}</span>
+                              <span className={`rounded-full px-1.5 py-0.5 text-[11px] ${sel ? 'bg-white/20 text-white' : 'bg-linen-100 text-espresso-600'}`}>{cnt}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      {filtered.length > 0 ? (
+                        <section className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                          {filtered.map(({ recipe, matchedIngredients }) => (
+                            <RecipeCard
+                              key={recipe.id}
+                              recipe={recipe}
+                              isInFeast={feastIds.has(recipe.id)}
+                              matchedIngredients={matchedIngredients}
+                              onSelect={(r) => setSelectedId(r.id)}
+                              onToggleFavorite={(id) => setRecipes((p) => p.map((x) => x.id === id ? { ...x, isFavorite: !x.isFavorite } : x))}
+                              onToggleFeast={toggleFeast}
+                            />
+                          ))}
+                        </section>
+                      ) : (
+                        <section className="rounded-3xl border border-dashed border-linen-300 bg-white/80 px-6 py-14 text-center">
+                          <h2 className="font-serif text-2xl font-bold">Нічого не знайдено</h2>
+                          <p className="mt-2 text-sm text-espresso-600">Спробуйте змінити запит або обрати іншу категорію.</p>
+                        </section>
+                      )}
+                    </div>
+                  )}
+
+                  {activeTab === 'add' && (
+                    <RecipeForm
+                      key={editingRecipe?.id || 'new'}
+                      initialRecipe={editingRecipe}
+                      onSave={(saved) => {
+                        setRecipes((p) => p.some((r) => r.id === saved.id) ? p.map((r) => r.id === saved.id ? saved : r) : [saved, ...p]);
+                        setEditingRecipe(null);
+                        setActiveTab('recipes');
+                        setSelectedId(saved.id);
+                        notify(`Рецепт «${saved.title}» збережено!`);
+                      }}
+                      onCancel={() => { const id = editingRecipe?.id || null; setEditingRecipe(null); setActiveTab('recipes'); setSelectedId(id); }}
+                    />
+                  )}
+
+                  {activeTab === 'feast' && (
+                    <FeastAndShoppingView
+                      recipes={recipes}
+                      feastMenu={feastMenu}
+                      setFeastMenu={setFeastMenu}
+                      recipeShoppingEntries={recipeShoppingEntries}
+                      setRecipeShoppingEntries={setRecipeShoppingEntries}
+                      manualItems={manualShopping}
+                      setManualItems={setManualShopping}
+                      checkedKeys={checkedShopping}
+                      setCheckedKeys={setCheckedShopping}
+                      onOpenRecipe={(r) => { setActiveTab('recipes'); setSelectedId(r.id); }}
+                      onNotify={notify}
+                    />
+                  )}
+                </>
+              )}
+            </main>
+
+            {settingsOpen && (
+              <SettingsModal
+                recipesCount={recipes.length}
+                onClose={() => setSettingsOpen(false)}
+                onExport={exportData}
+                onImportFile={importData}
+                onResetDemo={() => {
+                  setRecipes(INITIAL_RECIPES);
+                  setFeastMenu(INITIAL_FEAST_MENU);
+                  setRecipeShoppingEntries([]);
+                  setCheckedShopping({});
+                  notify('Відновлено 4 стартові рецепти');
+                }}
+              />
+            )}
+
+            {toast && (
+              <div className="pointer-events-none fixed inset-x-0 bottom-20 z-50 flex justify-center px-4 md:bottom-6">
+                <div className="animate-fade-up rounded-2xl bg-espresso-900 px-4 py-3 text-sm font-medium text-white shadow-card">{toast}</div>
+              </div>
+            )}
+          </div>
+        );
+      }
+
+      ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+    </script>
+  </body>
+</html>

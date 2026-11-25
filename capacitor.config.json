@@ -1,0 +1,12 @@
+{
+  "appId": "com.zastillya.app",
+  "appName": "Застілля",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "backgroundColor": "#FDFBF7",
+    "allowMixedContent": true
+  }
+}
