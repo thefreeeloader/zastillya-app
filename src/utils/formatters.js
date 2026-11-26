@@ -323,7 +323,7 @@ export function formatRecipeAsText(recipe, targetServings = recipe.servings) {
     'Приготування:',
     stepLines,
     recipe.notes ? `\n💡 Порада: ${recipe.notes}` : '',
-    '\nЗбережено у додатку «Застілля»',
+    '\nЗбережено у додатку «Шеф-повар Aleks»',
   ]
     .filter(Boolean)
     .join('\n');

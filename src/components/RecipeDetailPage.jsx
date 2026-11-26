@@ -325,12 +325,12 @@ export default function RecipeDetailPage({
           </div>
 
           {/* Панель швидких дій */}
-          <div className="flex flex-wrap items-center gap-2.5 border-t border-linen-100 pt-5">
+          <div className="flex flex-col gap-2.5 border-t border-linen-100 pt-5 sm:flex-row sm:flex-wrap sm:items-center">
             {recipe.steps?.length > 0 && (
               <button
                 type="button"
                 onClick={() => setCookingMode(true)}
-                className="inline-flex items-center gap-2 rounded-2xl bg-terracotta-500 px-5 py-2.5 text-sm font-semibold text-white shadow-soft transition-colors hover:bg-terracotta-600"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-terracotta-500 px-5 py-2.5 text-sm font-semibold text-white shadow-soft transition-colors hover:bg-terracotta-600 sm:w-auto"
               >
                 <Play className="h-4 w-4 fill-current" />
                 Режим готування
@@ -340,7 +340,7 @@ export default function RecipeDetailPage({
             <button
               type="button"
               onClick={() => onToggleFeast(recipe, servings)}
-              className={`inline-flex items-center gap-2 rounded-2xl border px-4 py-2.5 text-sm font-semibold transition-colors ${
+              className={`inline-flex w-full items-center justify-center gap-2 rounded-2xl border px-4 py-2.5 text-sm font-semibold transition-colors sm:w-auto ${
                 isInFeast
                   ? 'border-olive-600 bg-olive-600 text-white hover:bg-olive-700'
                   : 'border-olive-200 bg-olive-50 text-olive-700 hover:bg-olive-100'
@@ -360,16 +360,16 @@ export default function RecipeDetailPage({
             <button
               type="button"
               onClick={handleSendToShopping}
-              className="inline-flex items-center gap-2 rounded-2xl border border-terracotta-200 bg-terracotta-50 px-4 py-2.5 text-sm font-semibold text-terracotta-700 transition-colors hover:bg-terracotta-100"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-2xl border border-terracotta-200 bg-terracotta-50 px-4 py-2.5 text-center text-sm font-semibold text-terracotta-700 transition-colors hover:bg-terracotta-100 sm:w-auto"
             >
-              <ShoppingBag className="h-4 w-4 text-terracotta-600" />
-              Додати інгредієнти до списку покупок ({servings} порц.)
+              <ShoppingBag className="h-4 w-4 shrink-0 text-terracotta-600" />
+              <span>Додати інгредієнти до списку покупок ({servings} порц.)</span>
             </button>
 
             <button
               type="button"
               onClick={handleCopyRecipe}
-              className="inline-flex items-center gap-2 rounded-2xl border border-linen-200 bg-white px-4 py-2.5 text-sm font-semibold text-espresso-700 transition-colors hover:bg-linen-100"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-2xl border border-linen-200 bg-white px-4 py-2.5 text-sm font-semibold text-espresso-700 transition-colors hover:bg-linen-100 sm:w-auto"
             >
               <Copy className="h-4 w-4" />
               Копіювати

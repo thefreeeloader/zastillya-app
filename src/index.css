@@ -3,9 +3,14 @@
 @tailwind utilities;
 
 @layer base {
-  html {
+  html,
+  body {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
     scroll-behavior: smooth;
     -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
   }
 
   body {
@@ -13,6 +18,16 @@
     color: #261e1a;
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
     overscroll-behavior-y: none;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  /* Запобігання автоматичному масштабуванню екрана на мобільних при фокусі в полях вводу */
+  @media (max-width: 640px) {
+    input,
+    select,
+    textarea {
+      font-size: 16px !important;
+    }
   }
 }
 
@@ -41,7 +56,272 @@
   animation: fadeSlideUp 0.28s ease-out forwards;
 }
 
-/* Безпечний відступ знизу для мобільних пристроїв */
+/* Безпечні відступи для смартфонів із вирізом (notch) та нижньою панеллю жестів */
+.pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
 .pb-safe {
-  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom, 0px));
+}
+
+/* ================= ТЕПЛА ТЕМНА ТЕМА («ЗАСТІЛЛЯ») ================= */
+html.dark {
+  color-scheme: dark;
+  background-color: #161210;
+  color: #f5efe8;
+}
+
+html.dark body {
+  background-color: #161210;
+  color: #f5efe8;
+}
+
+/* Базові поверхні */
+html.dark .bg-linen-50,
+html.dark .bg-linen-50\/95,
+html.dark .bg-linen-50\/90,
+html.dark .bg-linen-50\/80,
+html.dark .bg-linen-50\/70,
+html.dark .bg-linen-50\/60,
+html.dark .bg-linen-50\/50,
+html.dark .bg-linen-50\/40 {
+  background-color: #161210;
+}
+
+html.dark header.bg-linen-50\/95,
+html.dark header.bg-linen-50\/90 {
+  background-color: rgba(22, 18, 16, 0.92);
+}
+
+html.dark .bg-white,
+html.dark .bg-white\/95,
+html.dark .bg-white\/90,
+html.dark .bg-white\/80,
+html.dark .bg-white\/70 {
+  background-color: #221c19;
+}
+
+/* Бейджі категорій поверх фото у темній темі — високий контраст на будь-якому зображенні */
+html.dark span.backdrop-blur-md {
+  background-color: rgba(24, 19, 16, 0.86) !important;
+  border-color: rgba(255, 255, 255, 0.16) !important;
+}
+
+html.dark nav.bg-white\/95 {
+  background-color: rgba(34, 28, 25, 0.96);
+}
+
+html.dark .bg-linen-100,
+html.dark .bg-linen-100\/60 {
+  background-color: #2b2320;
+}
+
+html.dark .bg-linen-200,
+html.dark .bg-linen-200\/70 {
+  background-color: #352c28;
+}
+
+/* Градієнтні картки (планувальник застілля та блок нотаток) */
+html.dark .from-white {
+  --tw-gradient-from: #241e1b var(--tw-gradient-from-position);
+  --tw-gradient-to: rgb(36 30 27 / 0) var(--tw-gradient-to-position);
+  --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to);
+}
+
+html.dark .via-linen-50 {
+  --tw-gradient-to: rgb(30 25 22 / 0) var(--tw-gradient-to-position);
+  --tw-gradient-stops: var(--tw-gradient-from), #1e1916 var(--tw-gradient-via-position), var(--tw-gradient-to);
+}
+
+html.dark .to-olive-50\/60 {
+  --tw-gradient-to: rgba(85, 103, 58, 0.22) var(--tw-gradient-to-position);
+}
+
+html.dark .to-amber-50\/40 {
+  --tw-gradient-to: rgba(180, 120, 40, 0.16) var(--tw-gradient-to-position);
+}
+
+/* Активні темні кнопки/таби у темній темі стають виразного теракотового відтінку */
+html.dark .bg-espresso-900 {
+  background-color: #cc5538;
+  color: #ffffff;
+}
+
+html.dark .hover\:bg-espresso-800:hover {
+  background-color: #b24328;
+}
+
+html.dark .border-espresso-900 {
+  border-color: #cc5538;
+}
+
+/* Межі та розділювачі */
+html.dark .border-linen-100 {
+  border-color: #2c2420;
+}
+
+html.dark .border-linen-200,
+html.dark .border-linen-200\/90,
+html.dark .border-linen-200\/80 {
+  border-color: #372e29;
+}
+
+html.dark .border-linen-300 {
+  border-color: #493d36;
+}
+
+html.dark .divide-linen-100 > :not([hidden]) ~ :not([hidden]) {
+  border-color: #2f2723;
+}
+
+/* Текстова палітра */
+html.dark .text-espresso-900 {
+  color: #f5efe8;
+}
+
+html.dark .text-espresso-800 {
+  color: #e6dcd2;
+}
+
+html.dark .text-espresso-700 {
+  color: #cfc2b7;
+}
+
+html.dark .text-espresso-600 {
+  color: #a99b90;
+}
+
+html.dark .text-espresso-600\/75 {
+  color: rgba(169, 155, 144, 0.85);
+}
+
+html.dark .text-espresso-600\/60 {
+  color: rgba(169, 155, 144, 0.7);
+}
+
+html.dark .text-espresso-600\/50 {
+  color: rgba(169, 155, 144, 0.55);
+}
+
+html.dark .text-espresso-600\/40 {
+  color: rgba(169, 155, 144, 0.45);
+}
+
+/* Кольорові акценти та м'які бейджі в темній темі */
+html.dark .bg-terracotta-50,
+html.dark .bg-terracotta-50\/60,
+html.dark .bg-terracotta-50\/50,
+html.dark .bg-terracotta-50\/40,
+html.dark .bg-terracotta-100 {
+  background-color: rgba(204, 85, 56, 0.18);
+}
+
+html.dark .border-terracotta-200,
+html.dark .border-terracotta-300 {
+  border-color: rgba(226, 116, 87, 0.35);
+}
+
+html.dark .text-terracotta-700,
+html.dark .text-terracotta-600 {
+  color: #f29278;
+}
+
+html.dark .bg-olive-50,
+html.dark .bg-olive-50\/60,
+html.dark .bg-olive-50\/50,
+html.dark .bg-olive-100 {
+  background-color: rgba(107, 127, 75, 0.22);
+}
+
+html.dark .border-olive-200,
+html.dark .border-olive-300 {
+  border-color: rgba(153, 178, 110, 0.35);
+}
+
+html.dark .text-olive-800,
+html.dark .text-olive-700,
+html.dark .text-olive-600 {
+  color: #b7cd92;
+}
+
+html.dark .bg-amber-50,
+html.dark .bg-amber-50\/70,
+html.dark .bg-amber-50\/60,
+html.dark .bg-amber-100,
+html.dark .bg-yellow-50,
+html.dark .bg-orange-50 {
+  background-color: rgba(217, 138, 43, 0.16);
+}
+
+html.dark .border-amber-200,
+html.dark .border-amber-200\/80,
+html.dark .border-orange-200 {
+  border-color: rgba(235, 175, 86, 0.32);
+}
+
+html.dark .text-amber-900,
+html.dark .text-amber-800,
+html.dark .text-amber-700,
+html.dark .text-amber-950\/80,
+html.dark .text-orange-800 {
+  color: #f3c87b;
+}
+
+html.dark .bg-rose-50 {
+  background-color: rgba(225, 29, 72, 0.16);
+}
+
+html.dark .border-rose-200 {
+  border-color: rgba(251, 113, 133, 0.35);
+}
+
+html.dark .text-rose-800,
+html.dark .text-rose-700,
+html.dark .text-rose-600 {
+  color: #fda4af;
+}
+
+/* Поля вводу та випадаючі списки в темній темі */
+html.dark input:not([type='checkbox']),
+html.dark select,
+html.dark textarea {
+  color: #f5efe8;
+}
+
+html.dark input:not([type='checkbox'])::placeholder,
+html.dark textarea::placeholder {
+  color: rgba(169, 155, 144, 0.65);
+}
+
+html.dark select option {
+  background-color: #221c19;
+  color: #f5efe8;
+}
+
+/* Hover-стани в темній темі */
+html.dark .hover\:bg-linen-100:hover,
+html.dark .hover\:bg-linen-50:hover,
+html.dark .hover\:bg-linen-50\/80:hover,
+html.dark .hover\:bg-linen-50\/70:hover,
+html.dark .hover\:bg-linen-200:hover,
+html.dark .hover\:bg-linen-200\/70:hover,
+html.dark .hover\:bg-white:hover {
+  background-color: #312824;
+}
+
+html.dark .hover\:text-espresso-900:hover {
+  color: #ffffff;
+}
+
+html.dark .shadow-soft {
+  box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.35);
+}
+
+html.dark .shadow-card {
+  box-shadow: 0 10px 28px -6px rgba(0, 0, 0, 0.5);
+}
+
+html.dark .shadow-nav {
+  box-shadow: 0 -4px 24px -4px rgba(0, 0, 0, 0.45);
 }

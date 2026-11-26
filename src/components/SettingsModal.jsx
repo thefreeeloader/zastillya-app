@@ -7,11 +7,15 @@ import {
   RotateCcw,
   FileJson,
   Check,
+  Sun,
+  Moon,
 } from 'lucide-react';
 import { getLocalStorageUsageKb, pluralize } from '../utils/formatters';
 
 export default function SettingsModal({
   recipesCount,
+  theme,
+  onSetTheme,
   onClose,
   onExport,
   onImportFile,
@@ -61,6 +65,46 @@ export default function SettingsModal({
         </div>
 
         <div className="space-y-5 p-5 sm:p-6">
+          {/* Блок: Тема оформлення (Світла / Темна) */}
+          <section className="rounded-3xl border border-linen-200 bg-white p-4 shadow-soft">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 className="font-serif text-base font-bold text-espresso-900">
+                  Тема оформлення
+                </h3>
+                <p className="text-xs text-espresso-600">
+                  Перемикайте світлий або темний фон у будь-який момент
+                </p>
+              </div>
+              <div className="grid grid-cols-2 gap-1.5 rounded-2xl border border-linen-200 bg-linen-50 p-1">
+                <button
+                  type="button"
+                  onClick={() => onSetTheme('light')}
+                  className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors ${
+                    theme === 'light'
+                      ? 'bg-terracotta-500 text-white shadow-sm'
+                      : 'text-espresso-700 hover:bg-linen-100'
+                  }`}
+                >
+                  <Sun className="h-3.5 w-3.5" />
+                  Світла
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onSetTheme('dark')}
+                  className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors ${
+                    theme === 'dark'
+                      ? 'bg-terracotta-500 text-white shadow-sm'
+                      : 'text-espresso-700 hover:bg-linen-100'
+                  }`}
+                >
+                  <Moon className="h-3.5 w-3.5" />
+                  Темна
+                </button>
+              </div>
+            </div>
+          </section>
+
           {/* Блок: Експорт / Імпорт бази рецептів (JSON) */}
           <section className="space-y-4 rounded-3xl border border-linen-200 bg-white p-5 shadow-soft">
             <div className="flex items-start gap-3">

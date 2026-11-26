@@ -45,6 +45,17 @@ export default function App() {
     'zastillia_shopping_checked_v1',
     {}
   );
+  const [theme, setTheme] = useLocalStorage('zastillia_theme_v1', 'light');
+
+  // Синхронізація теми оформлення з DOM та кольором статус-бара
+  useEffect(() => {
+    const isDark = theme === 'dark';
+    document.documentElement.classList.toggle('dark', isDark);
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute('content', isDark ? '#161210' : '#CC5538');
+    }
+  }, [theme]);
 
   // М'яка міграція категорій, одиниць та калорійності для раніше збережених даних
   useEffect(() => {
@@ -294,7 +305,7 @@ export default function App() {
   // Експорт бази рецептів у JSON
   const handleExport = () => {
     const payload = {
-      app: 'Застілля',
+      app: 'Шеф-повар Aleks',
       version: 2,
       exportedAt: new Date().toISOString(),
       recipes,
@@ -308,7 +319,7 @@ export default function App() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `zastillia-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    link.download = `chef-aleks-backup-${new Date().toISOString().slice(0, 10)}.json`;
     link.click();
     URL.revokeObjectURL(url);
     notify('Резервну копію бази рецептів збережено (JSON)');
@@ -372,18 +383,20 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-linen-50 pb-24 text-espresso-900 md:pb-12">
+    <div className="min-h-screen overflow-x-clip bg-linen-50 pb-28 text-espresso-900 md:pb-12">
       {/* Навігація (Десктоп зверху + Мобільна знизу) */}
       <Navigation
         activeTab={activeTab}
         onTabChange={handleTabChange}
         shoppingBadgeCount={remainingShoppingCount}
         feastCount={feastMenu.items.length}
+        theme={theme}
+        onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
         onOpenSettings={() => setSettingsOpen(true)}
       />
 
       {/* Основна область контенту */}
-      <main className="mx-auto max-w-6xl px-4 pt-6 sm:px-6 sm:pt-8">
+      <main className="mx-auto max-w-6xl px-4 pt-4 sm:px-6 sm:pt-8">
         {/* ДЕТАЛЬНА СТОРІНКА РЕЦЕПТА */}
         {selectedRecipe ? (
           <RecipeDetailPage
@@ -419,8 +432,8 @@ export default function App() {
                   </div>
 
                   {/* Швидкий пошук (назва + інгредієнти) та сортування */}
-                  <div className="flex flex-wrap items-center gap-2.5 sm:flex-nowrap">
-                    <div className="relative flex-1 sm:w-80">
+                  <div className="flex w-full flex-col gap-2.5 sm:w-auto sm:flex-row sm:items-center">
+                    <div className="relative w-full sm:w-80">
                       <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-espresso-600/60" />
                       <input
                         type="text"
@@ -442,34 +455,36 @@ export default function App() {
                       )}
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() => setOnlyFavorites((v) => !v)}
-                      className={`inline-flex items-center gap-1.5 rounded-2xl border px-3.5 py-2.5 text-sm font-semibold shadow-soft transition-colors ${
-                        onlyFavorites
-                          ? 'border-terracotta-500 bg-terracotta-500 text-white'
-                          : 'border-linen-200 bg-white text-espresso-700 hover:bg-linen-100'
-                      }`}
-                    >
-                      <Heart
-                        className="h-4 w-4"
-                        fill={onlyFavorites ? 'currentColor' : 'none'}
-                      />
-                      <span className="hidden sm:inline">Обрані</span>
-                    </button>
-
-                    <div className="relative">
-                      <ArrowUpDown className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-espresso-600" />
-                      <select
-                        value={sortBy}
-                        onChange={(e) => setSortBy(e.target.value)}
-                        aria-label="Сортування"
-                        className="appearance-none rounded-2xl border border-linen-200 bg-white py-2.5 pl-8 pr-4 text-sm font-medium text-espresso-800 shadow-soft focus:border-terracotta-400 focus:outline-none"
+                    <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
+                      <button
+                        type="button"
+                        onClick={() => setOnlyFavorites((v) => !v)}
+                        className={`inline-flex items-center justify-center gap-1.5 rounded-2xl border px-3.5 py-2.5 text-sm font-semibold shadow-soft transition-colors ${
+                          onlyFavorites
+                            ? 'border-terracotta-500 bg-terracotta-500 text-white'
+                            : 'border-linen-200 bg-white text-espresso-700 hover:bg-linen-100'
+                        }`}
                       >
-                        <option value="newest">Новіші</option>
-                        <option value="fastest">Швидші</option>
-                        <option value="title">За назвою</option>
-                      </select>
+                        <Heart
+                          className="h-4 w-4"
+                          fill={onlyFavorites ? 'currentColor' : 'none'}
+                        />
+                        <span>Обрані</span>
+                      </button>
+
+                      <div className="relative">
+                        <ArrowUpDown className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-espresso-600" />
+                        <select
+                          value={sortBy}
+                          onChange={(e) => setSortBy(e.target.value)}
+                          aria-label="Сортування"
+                          className="w-full appearance-none rounded-2xl border border-linen-200 bg-white py-2.5 pl-8 pr-4 text-sm font-medium text-espresso-800 shadow-soft focus:border-terracotta-400 focus:outline-none"
+                        >
+                          <option value="newest">Новіші</option>
+                          <option value="fastest">Швидші</option>
+                          <option value="title">За назвою</option>
+                        </select>
+                      </div>
                     </div>
                   </div>
                 </section>
@@ -478,7 +493,7 @@ export default function App() {
                 <div
                   role="tablist"
                   aria-label="Фільтр за категоріями"
-                  className="no-scrollbar -mx-4 flex items-center gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0"
+                  className="no-scrollbar flex w-full items-center gap-2 overflow-x-auto pb-1"
                 >
                   {CATEGORIES.map((cat) => {
                     const count = categoryCounts[cat.id] || 0;
@@ -613,6 +628,8 @@ export default function App() {
       {settingsOpen && (
         <SettingsModal
           recipesCount={recipes.length}
+          theme={theme}
+          onSetTheme={setTheme}
           onClose={() => setSettingsOpen(false)}
           onExport={handleExport}
           onImportFile={handleImportFile}

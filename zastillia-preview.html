@@ -3,16 +3,29 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>Застілля — Книга домашніх рецептів</title>
+    <meta name="theme-color" content="#CC5538" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Шеф-повар Aleks" />
+    <link rel="icon" type="image/png" href="./public/app-icon.png" />
+    <link rel="apple-touch-icon" href="./public/app-icon.png" />
+    <title>Шеф-повар Aleks — Книга домашніх рецептів</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap"
       rel="stylesheet"
     />
+    <script>
+      try {
+        if (JSON.parse(localStorage.getItem('zastillia_theme_v1') || '"light"') === 'dark') {
+          document.documentElement.classList.add('dark');
+        }
+      } catch (e) {}
+    </script>
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
       tailwind.config = {
+        darkMode: 'class',
         theme: {
           extend: {
             fontFamily: {
@@ -60,13 +73,26 @@
       };
     </script>
     <style>
-      html {
+      html,
+      body {
+        width: 100%;
+        max-width: 100%;
+        overflow-x: hidden;
         scroll-behavior: smooth;
         -webkit-tap-highlight-color: transparent;
+        -webkit-text-size-adjust: 100%;
       }
       body {
         background-color: #fdfbf7;
         color: #261e1a;
+        overscroll-behavior-y: none;
+      }
+      @media (max-width: 640px) {
+        input,
+        select,
+        textarea {
+          font-size: 16px !important;
+        }
       }
       .no-scrollbar::-webkit-scrollbar {
         display: none;
@@ -88,8 +114,216 @@
       .animate-fade-up {
         animation: fadeSlideUp 0.28s ease-out forwards;
       }
+      .pt-safe {
+        padding-top: env(safe-area-inset-top, 0px);
+      }
       .pb-safe {
-        padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+        padding-bottom: max(0.5rem, env(safe-area-inset-bottom, 0px));
+      }
+
+      /* ================= ТЕПЛА ТЕМНА ТЕМА ================= */
+      html.dark {
+        color-scheme: dark;
+        background-color: #161210;
+        color: #f5efe8;
+      }
+      html.dark body {
+        background-color: #161210;
+        color: #f5efe8;
+      }
+      html.dark .bg-linen-50,
+      html.dark .bg-linen-50\/95,
+      html.dark .bg-linen-50\/90,
+      html.dark .bg-linen-50\/80,
+      html.dark .bg-linen-50\/70,
+      html.dark .bg-linen-50\/60,
+      html.dark .bg-linen-50\/50,
+      html.dark .bg-linen-50\/40 {
+        background-color: #161210;
+      }
+      html.dark header.bg-linen-50\/95,
+      html.dark header.bg-linen-50\/90 {
+        background-color: rgba(22, 18, 16, 0.92);
+      }
+      html.dark .bg-white,
+      html.dark .bg-white\/95,
+      html.dark .bg-white\/90,
+      html.dark .bg-white\/80,
+      html.dark .bg-white\/70 {
+        background-color: #221c19;
+      }
+      html.dark span.backdrop-blur-md {
+        background-color: rgba(24, 19, 16, 0.86) !important;
+        border-color: rgba(255, 255, 255, 0.16) !important;
+      }
+      html.dark nav.bg-white\/95 {
+        background-color: rgba(34, 28, 25, 0.96);
+      }
+      html.dark .bg-linen-100,
+      html.dark .bg-linen-100\/60 {
+        background-color: #2b2320;
+      }
+      html.dark .bg-linen-200,
+      html.dark .bg-linen-200\/70 {
+        background-color: #352c28;
+      }
+      html.dark .from-white {
+        --tw-gradient-from: #241e1b var(--tw-gradient-from-position);
+        --tw-gradient-to: rgb(36 30 27 / 0) var(--tw-gradient-to-position);
+        --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to);
+      }
+      html.dark .via-linen-50 {
+        --tw-gradient-to: rgb(30 25 22 / 0) var(--tw-gradient-to-position);
+        --tw-gradient-stops: var(--tw-gradient-from), #1e1916 var(--tw-gradient-via-position), var(--tw-gradient-to);
+      }
+      html.dark .to-olive-50\/60 {
+        --tw-gradient-to: rgba(85, 103, 58, 0.22) var(--tw-gradient-to-position);
+      }
+      html.dark .to-amber-50\/40 {
+        --tw-gradient-to: rgba(180, 120, 40, 0.16) var(--tw-gradient-to-position);
+      }
+      html.dark .bg-espresso-900 {
+        background-color: #cc5538;
+        color: #ffffff;
+      }
+      html.dark .hover\:bg-espresso-800:hover {
+        background-color: #b24328;
+      }
+      html.dark .border-espresso-900 {
+        border-color: #cc5538;
+      }
+      html.dark .border-linen-100 {
+        border-color: #2c2420;
+      }
+      html.dark .border-linen-200,
+      html.dark .border-linen-200\/90,
+      html.dark .border-linen-200\/80 {
+        border-color: #372e29;
+      }
+      html.dark .border-linen-300 {
+        border-color: #493d36;
+      }
+      html.dark .divide-linen-100 > :not([hidden]) ~ :not([hidden]) {
+        border-color: #2f2723;
+      }
+      html.dark .text-espresso-900 {
+        color: #f5efe8;
+      }
+      html.dark .text-espresso-800 {
+        color: #e6dcd2;
+      }
+      html.dark .text-espresso-700 {
+        color: #cfc2b7;
+      }
+      html.dark .text-espresso-600 {
+        color: #a99b90;
+      }
+      html.dark .text-espresso-600\/75 {
+        color: rgba(169, 155, 144, 0.85);
+      }
+      html.dark .text-espresso-600\/60 {
+        color: rgba(169, 155, 144, 0.7);
+      }
+      html.dark .text-espresso-600\/50 {
+        color: rgba(169, 155, 144, 0.55);
+      }
+      html.dark .text-espresso-600\/40 {
+        color: rgba(169, 155, 144, 0.45);
+      }
+      html.dark .bg-terracotta-50,
+      html.dark .bg-terracotta-50\/60,
+      html.dark .bg-terracotta-50\/50,
+      html.dark .bg-terracotta-50\/40,
+      html.dark .bg-terracotta-100 {
+        background-color: rgba(204, 85, 56, 0.18);
+      }
+      html.dark .border-terracotta-200,
+      html.dark .border-terracotta-300 {
+        border-color: rgba(226, 116, 87, 0.35);
+      }
+      html.dark .text-terracotta-700,
+      html.dark .text-terracotta-600 {
+        color: #f29278;
+      }
+      html.dark .bg-olive-50,
+      html.dark .bg-olive-50\/60,
+      html.dark .bg-olive-50\/50,
+      html.dark .bg-olive-100 {
+        background-color: rgba(107, 127, 75, 0.22);
+      }
+      html.dark .border-olive-200,
+      html.dark .border-olive-300 {
+        border-color: rgba(153, 178, 110, 0.35);
+      }
+      html.dark .text-olive-800,
+      html.dark .text-olive-700,
+      html.dark .text-olive-600 {
+        color: #b7cd92;
+      }
+      html.dark .bg-amber-50,
+      html.dark .bg-amber-50\/70,
+      html.dark .bg-amber-50\/60,
+      html.dark .bg-amber-100,
+      html.dark .bg-yellow-50,
+      html.dark .bg-orange-50 {
+        background-color: rgba(217, 138, 43, 0.16);
+      }
+      html.dark .border-amber-200,
+      html.dark .border-amber-200\/80,
+      html.dark .border-orange-200 {
+        border-color: rgba(235, 175, 86, 0.32);
+      }
+      html.dark .text-amber-900,
+      html.dark .text-amber-800,
+      html.dark .text-amber-700,
+      html.dark .text-amber-950\/80,
+      html.dark .text-orange-800 {
+        color: #f3c87b;
+      }
+      html.dark .bg-rose-50 {
+        background-color: rgba(225, 29, 72, 0.16);
+      }
+      html.dark .border-rose-200 {
+        border-color: rgba(251, 113, 133, 0.35);
+      }
+      html.dark .text-rose-800,
+      html.dark .text-rose-700,
+      html.dark .text-rose-600 {
+        color: #fda4af;
+      }
+      html.dark input:not([type='checkbox']),
+      html.dark select,
+      html.dark textarea {
+        color: #f5efe8;
+      }
+      html.dark input:not([type='checkbox'])::placeholder,
+      html.dark textarea::placeholder {
+        color: rgba(169, 155, 144, 0.65);
+      }
+      html.dark select option {
+        background-color: #221c19;
+        color: #f5efe8;
+      }
+      html.dark .hover\:bg-linen-100:hover,
+      html.dark .hover\:bg-linen-50:hover,
+      html.dark .hover\:bg-linen-50\/80:hover,
+      html.dark .hover\:bg-linen-50\/70:hover,
+      html.dark .hover\:bg-linen-200:hover,
+      html.dark .hover\:bg-linen-200\/70:hover,
+      html.dark .hover\:bg-white:hover {
+        background-color: #312824;
+      }
+      html.dark .hover\:text-espresso-900:hover {
+        color: #ffffff;
+      }
+      html.dark .shadow-soft {
+        box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.35);
+      }
+      html.dark .shadow-card {
+        box-shadow: 0 10px 28px -6px rgba(0, 0, 0, 0.5);
+      }
+      html.dark .shadow-nav {
+        box-shadow: 0 -4px 24px -4px rgba(0, 0, 0, 0.45);
       }
     </style>
     <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
@@ -597,7 +831,7 @@
         );
       }
 
-      function Navigation({ activeTab, onTabChange, shoppingBadgeCount, feastCount, onOpenSettings }) {
+      function Navigation({ activeTab, onTabChange, shoppingBadgeCount, feastCount, theme, onToggleTheme, onOpenSettings }) {
         const navItems = [
           { id: 'recipes', label: 'Рецепти', mobileLabel: 'Рецепти', icon: 'BookOpen' },
           { id: 'add', label: 'Додати рецепт', mobileLabel: 'Додати', icon: 'Plus' },
@@ -612,14 +846,14 @@
 
         return (
           <>
-            <header className="sticky top-0 z-30 border-b border-linen-200/90 bg-linen-50/90 backdrop-blur-md">
-              <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
+            <header className="pt-safe sticky top-0 z-30 border-b border-linen-200/90 bg-linen-50/95 backdrop-blur-md">
+              <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6 sm:py-3">
                 <button type="button" onClick={() => onTabChange('recipes')} className="flex items-center gap-2.5 text-left">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-terracotta-500 text-white shadow-soft">
-                    <Icon name="ChefHat" className="h-5 w-5" />
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-terracotta-500 text-white shadow-soft">
+                    <img src="./public/app-icon.png" alt="Шеф-повар Aleks" className="h-full w-full object-cover" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
                   </div>
                   <div>
-                    <span className="block font-serif text-xl font-bold leading-tight text-espresso-900">Застілля</span>
+                    <span className="block font-serif text-lg font-bold leading-tight text-espresso-900 sm:text-xl">Шеф-повар Aleks</span>
                     <span className="hidden text-[11px] font-medium text-espresso-600 sm:block">Книга домашніх рецептів</span>
                   </div>
                 </button>
@@ -652,10 +886,21 @@
                   })}
                 </nav>
 
-                <button type="button" onClick={onOpenSettings} title="Налаштування · Експорт / Імпорт бази рецептів (JSON)" className="inline-flex items-center gap-2 rounded-2xl border border-linen-200 bg-white px-3 py-2 text-xs font-semibold text-espresso-800 shadow-soft hover:bg-linen-100">
-                  <Icon name="Settings" className="h-4 w-4 text-terracotta-500" />
-                  <span className="hidden sm:inline">Налаштування</span>
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={onToggleTheme}
+                    title={theme === 'dark' ? 'Увімкнути світлу тему' : 'Увімкнути темну тему'}
+                    aria-label={theme === 'dark' ? 'Увімкнути світлу тему' : 'Увімкнути темну тему'}
+                    className="flex h-9 w-9 items-center justify-center rounded-2xl border border-linen-200 bg-white text-espresso-800 shadow-soft hover:bg-linen-100"
+                  >
+                    <Icon name={theme === 'dark' ? 'Sun' : 'Moon'} className={`h-4 w-4 ${theme === 'dark' ? 'text-amber-400' : 'text-espresso-700'}`} />
+                  </button>
+                  <button type="button" onClick={onOpenSettings} title="Налаштування · Експорт / Імпорт бази рецептів (JSON)" className="inline-flex items-center gap-2 rounded-2xl border border-linen-200 bg-white px-3 py-2 text-xs font-semibold text-espresso-800 shadow-soft hover:bg-linen-100">
+                    <Icon name="Settings" className="h-4 w-4 text-terracotta-500" />
+                    <span className="hidden sm:inline">Налаштування</span>
+                  </button>
+                </div>
               </div>
             </header>
 
@@ -698,10 +943,10 @@
         return (
           <article
             onClick={() => onSelect(recipe)}
-            className="group flex cursor-pointer flex-col overflow-hidden rounded-3xl border border-linen-200/80 bg-white shadow-soft transition-all duration-300 hover:-translate-y-1 hover:border-linen-300 hover:shadow-card"
+            className="group flex cursor-pointer flex-col overflow-hidden rounded-3xl border border-linen-200/80 bg-white shadow-soft transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-1 hover:border-linen-300 hover:shadow-card"
           >
             <div className="relative">
-              <RecipeCover image={recipe.image} title={recipe.title} category={recipe.category} className="h-52 w-full" />
+              <RecipeCover image={recipe.image} title={recipe.title} category={recipe.category} className="h-44 w-full sm:h-52" />
               <span className={`absolute left-3.5 top-3.5 rounded-full border px-3 py-1 text-xs font-semibold backdrop-blur-md ${theme.badgeBg} bg-white/90`}>
                 {recipe.category}
               </span>
@@ -725,8 +970,8 @@
               </div>
             </div>
 
-            <div className="flex flex-1 flex-col p-5">
-              <h3 className="font-serif text-xl font-bold leading-snug text-espresso-900 group-hover:text-terracotta-600">
+            <div className="flex flex-1 flex-col p-4 sm:p-5">
+              <h3 className="font-serif text-lg font-bold leading-snug text-espresso-900 group-hover:text-terracotta-600 sm:text-xl">
                 {recipe.title}
               </h3>
               {recipe.description && (
@@ -1041,18 +1286,19 @@
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2.5 border-t border-linen-100 pt-5">
+                <div className="flex flex-col gap-2.5 border-t border-linen-100 pt-5 sm:flex-row sm:flex-wrap sm:items-center">
                   {recipe.steps?.length > 0 && (
-                    <button type="button" onClick={() => setCooking(true)} className="inline-flex items-center gap-2 rounded-2xl bg-terracotta-500 px-5 py-2.5 text-sm font-semibold text-white shadow-soft hover:bg-terracotta-600">
+                    <button type="button" onClick={() => setCooking(true)} className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-terracotta-500 px-5 py-2.5 text-sm font-semibold text-white shadow-soft hover:bg-terracotta-600 sm:w-auto">
                       <Icon name="Play" className="h-4 w-4" fill="currentColor" /> Режим готування
                     </button>
                   )}
-                  <button type="button" onClick={() => onToggleFeast(recipe, servings)} className={`inline-flex items-center gap-2 rounded-2xl border px-4 py-2.5 text-sm font-semibold ${isInFeast ? 'border-olive-600 bg-olive-600 text-white' : 'border-olive-200 bg-olive-50 text-olive-700 hover:bg-olive-100'}`}>
+                  <button type="button" onClick={() => onToggleFeast(recipe, servings)} className={`inline-flex w-full items-center justify-center gap-2 rounded-2xl border px-4 py-2.5 text-sm font-semibold sm:w-auto ${isInFeast ? 'border-olive-600 bg-olive-600 text-white' : 'border-olive-200 bg-olive-50 text-olive-700 hover:bg-olive-100'}`}>
                     <Icon name={isInFeast ? 'Check' : 'UtensilsCrossed'} className="h-4 w-4" />
                     {isInFeast ? 'У святковому меню' : 'У святкове меню'}
                   </button>
-                  <button type="button" onClick={sendToShopping} className="inline-flex items-center gap-2 rounded-2xl border border-terracotta-200 bg-terracotta-50 px-4 py-2.5 text-sm font-semibold text-terracotta-700 hover:bg-terracotta-100">
-                    <Icon name="ShoppingBag" className="h-4 w-4 text-terracotta-600" /> Додати інгредієнти до списку покупок ({servings} порц.)
+                  <button type="button" onClick={sendToShopping} className="inline-flex w-full items-center justify-center gap-2 rounded-2xl border border-terracotta-200 bg-terracotta-50 px-4 py-2.5 text-center text-sm font-semibold text-terracotta-700 hover:bg-terracotta-100 sm:w-auto">
+                    <Icon name="ShoppingBag" className="h-4 w-4 text-terracotta-600" />
+                    <span>Додати інгредієнти до списку покупок ({servings} порц.)</span>
                   </button>
                 </div>
               </div>
@@ -1497,7 +1743,7 @@
         );
       }
 
-      function SettingsModal({ recipesCount, onClose, onExport, onImportFile, onResetDemo }) {
+      function SettingsModal({ recipesCount, theme, onSetTheme, onClose, onExport, onImportFile, onResetDemo }) {
         const [importMode, setImportMode] = useState('merge');
         const [confirmReset, setConfirmReset] = useState(false);
         const fileRef = useRef(null);
@@ -1518,6 +1764,23 @@
               </div>
 
               <div className="space-y-5 p-5 sm:p-6">
+                <section className="rounded-3xl border border-linen-200 bg-white p-4 shadow-soft">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h3 className="font-serif text-base font-bold">Тема оформлення</h3>
+                      <p className="text-xs text-espresso-600">Перемикайте світлий або темний фон</p>
+                    </div>
+                    <div className="grid grid-cols-2 gap-1.5 rounded-2xl border border-linen-200 bg-linen-50 p-1">
+                      <button type="button" onClick={() => onSetTheme('light')} className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold ${theme === 'light' ? 'bg-terracotta-500 text-white shadow-sm' : 'text-espresso-700 hover:bg-linen-100'}`}>
+                        <Icon name="Sun" className="h-3.5 w-3.5" /> Світла
+                      </button>
+                      <button type="button" onClick={() => onSetTheme('dark')} className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold ${theme === 'dark' ? 'bg-terracotta-500 text-white shadow-sm' : 'text-espresso-700 hover:bg-linen-100'}`}>
+                        <Icon name="Moon" className="h-3.5 w-3.5" /> Темна
+                      </button>
+                    </div>
+                  </div>
+                </section>
+
                 <section className="space-y-4 rounded-3xl border border-linen-200 bg-white p-5 shadow-soft">
                   <div className="flex items-start gap-3">
                     <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-terracotta-50 text-terracotta-600">
@@ -1641,7 +1904,7 @@
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-olive-100 px-3 py-1 text-xs font-semibold text-olive-700">
                     <Icon name="Sparkles" className="h-3.5 w-3.5" /> Список покупок та Застілля
                   </span>
-                  <input type="text" value={feastMenu.title} onChange={(e) => setFeastMenu((p) => ({ ...p, title: e.target.value }))} placeholder="Назва застілля..." className="w-full bg-transparent font-serif text-2xl font-bold focus:outline-none sm:text-3xl" />
+                  <input type="text" value={feastMenu.title} onChange={(e) => setFeastMenu((p) => ({ ...p, title: e.target.value }))} placeholder="Назва застілля..." className="w-full bg-transparent font-serif text-xl font-bold focus:outline-none sm:text-3xl" />
                 </div>
                 <div className="flex flex-wrap items-center gap-3">
                   <div className="flex items-center gap-2 rounded-2xl border border-linen-200 bg-white px-3.5 py-2">
@@ -1731,10 +1994,12 @@
                     </div>
                   )}
 
-                  <form onSubmit={addManual} className="mt-4 flex flex-wrap gap-2 sm:flex-nowrap">
-                    <input type="text" value={itemName} onChange={(e) => setItemName(e.target.value)} placeholder="Додати побутові товари (серветки, вода, фольга...)" className="min-w-[160px] flex-1 rounded-xl border border-linen-200 bg-linen-50/70 px-3.5 py-2.5 text-sm" />
-                    <input type="text" value={itemQty} onChange={(e) => setItemQty(e.target.value)} placeholder="К-сть" className="w-24 rounded-xl border border-linen-200 bg-linen-50/70 px-3 py-2.5 text-sm" />
-                    <button type="submit" className="rounded-xl bg-terracotta-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-terracotta-600">Додати</button>
+                  <form onSubmit={addManual} className="mt-4 flex flex-col gap-2 sm:flex-row">
+                    <input type="text" value={itemName} onChange={(e) => setItemName(e.target.value)} placeholder="Додати побутові товари (серветки, вода...)" className="w-full rounded-xl border border-linen-200 bg-linen-50/70 px-3.5 py-2.5 text-sm sm:flex-1" />
+                    <div className="grid grid-cols-2 gap-2 sm:flex sm:shrink-0">
+                      <input type="text" value={itemQty} onChange={(e) => setItemQty(e.target.value)} placeholder="К-сть" className="w-full rounded-xl border border-linen-200 bg-linen-50/70 px-3 py-2.5 text-sm sm:w-24" />
+                      <button type="submit" className="rounded-xl bg-terracotta-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-terracotta-600">Додати</button>
+                    </div>
                   </form>
 
                   {totalCount === 0 ? (
@@ -1827,8 +2092,8 @@
                       <button type="button" onClick={() => onOpenRecipe(recipe)} className="h-16 w-16 shrink-0 overflow-hidden rounded-xl">
                         <RecipeCover image={recipe.image} title={recipe.title} category={recipe.category} className="h-full w-full" />
                       </button>
-                      <div className="min-w-0 flex-1">
-                        <button type="button" onClick={() => onOpenRecipe(recipe)} className="truncate text-left font-serif text-base font-bold hover:text-terracotta-600">{recipe.title}</button>
+                      <div className="min-w-0 flex-1 overflow-hidden">
+                        <button type="button" onClick={() => onOpenRecipe(recipe)} className="block w-full truncate text-left font-serif text-base font-bold hover:text-terracotta-600">{recipe.title}</button>
                         <div className="mt-2 flex items-center justify-between">
                           <div className="inline-flex items-center gap-1.5 rounded-xl bg-linen-100 px-2 py-1">
                             <button type="button" onClick={() => setFeastMenu((p) => ({ ...p, items: p.items.map((x) => x.recipeId === recipe.id ? { ...x, servings: Math.max(1, x.servings - 1) } : x) }))} className="flex h-5 w-5 items-center justify-center rounded-md bg-white"><Icon name="Minus" className="h-3 w-3" /></button>
@@ -1856,6 +2121,14 @@
         const [recipeShoppingEntries, setRecipeShoppingEntries] = useLocalStorage('zastillia_shopping_recipes_v1', []);
         const [manualShopping, setManualShopping] = useLocalStorage('zastillia_shopping_manual_v1', []);
         const [checkedShopping, setCheckedShopping] = useLocalStorage('zastillia_shopping_checked_v1', {});
+        const [theme, setTheme] = useLocalStorage('zastillia_theme_v1', 'light');
+
+        useEffect(() => {
+          const isDark = theme === 'dark';
+          document.documentElement.classList.toggle('dark', isDark);
+          const metaTheme = document.querySelector('meta[name="theme-color"]');
+          if (metaTheme) metaTheme.setAttribute('content', isDark ? '#161210' : '#CC5538');
+        }, [theme]);
 
         useEffect(() => {
           setRecipes((prev) => {
@@ -1949,11 +2222,11 @@
         };
 
         const exportData = () => {
-          const blob = new Blob([JSON.stringify({ app: 'Застілля', version: 2, exportedAt: new Date().toISOString(), recipes, feastMenu, recipeShoppingEntries, manualShoppingItems: manualShopping }, null, 2)], { type: 'application/json' });
+          const blob = new Blob([JSON.stringify({ app: 'Шеф-повар Aleks', version: 2, exportedAt: new Date().toISOString(), recipes, feastMenu, recipeShoppingEntries, manualShoppingItems: manualShopping }, null, 2)], { type: 'application/json' });
           const url = URL.createObjectURL(blob);
           const a = document.createElement('a');
           a.href = url;
-          a.download = `zastillia-backup-${new Date().toISOString().slice(0, 10)}.json`;
+          a.download = `chef-aleks-backup-${new Date().toISOString().slice(0, 10)}.json`;
           a.click();
           URL.revokeObjectURL(url);
           notify('Резервну копію бази рецептів збережено (JSON)');
@@ -1988,16 +2261,18 @@
         };
 
         return (
-          <div className="min-h-screen bg-linen-50 pb-24 text-espresso-900 md:pb-12">
+          <div className="min-h-screen overflow-x-clip bg-linen-50 pb-28 text-espresso-900 md:pb-12">
             <Navigation
               activeTab={activeTab}
               onTabChange={(t) => { setSelectedId(null); if (t !== 'add') setEditingRecipe(null); setActiveTab(t); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
               shoppingBadgeCount={badgeCount}
               feastCount={feastMenu.items.length}
+              theme={theme}
+              onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
               onOpenSettings={() => setSettingsOpen(true)}
             />
 
-            <main className="mx-auto max-w-6xl px-4 pt-6 sm:px-6 sm:pt-8">
+            <main className="mx-auto max-w-6xl px-4 pt-4 sm:px-6 sm:pt-8">
               {selectedRecipe ? (
                 <RecipeDetailPage
                   recipe={selectedRecipe}
@@ -2031,8 +2306,8 @@
                           </p>
                         </div>
 
-                        <div className="flex flex-wrap items-center gap-2.5 sm:flex-nowrap">
-                          <div className="relative flex-1 sm:w-80">
+                        <div className="flex w-full flex-col gap-2.5 sm:w-auto sm:flex-row sm:items-center">
+                          <div className="relative w-full sm:w-80">
                             <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-espresso-600/60">
                               <Icon name="Search" className="h-4 w-4" />
                             </span>
@@ -2049,19 +2324,21 @@
                               </button>
                             )}
                           </div>
-                          <button type="button" onClick={() => setOnlyFav((v) => !v)} className={`inline-flex items-center gap-1.5 rounded-2xl border px-3.5 py-2.5 text-sm font-semibold shadow-soft ${onlyFav ? 'border-terracotta-500 bg-terracotta-500 text-white' : 'border-linen-200 bg-white text-espresso-700'}`}>
-                            <Icon name="Heart" className="h-4 w-4" fill={onlyFav ? 'currentColor' : 'none'} />
-                            <span className="hidden sm:inline">Обрані</span>
-                          </button>
-                          <select value={sortBy} onChange={(e) => setSortBy(e.target.value)} className="rounded-2xl border border-linen-200 bg-white px-3.5 py-2.5 text-sm font-medium shadow-soft">
-                            <option value="newest">Новіші</option>
-                            <option value="fastest">Швидші</option>
-                            <option value="title">За назвою</option>
-                          </select>
+                          <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
+                            <button type="button" onClick={() => setOnlyFav((v) => !v)} className={`inline-flex items-center justify-center gap-1.5 rounded-2xl border px-3.5 py-2.5 text-sm font-semibold shadow-soft ${onlyFav ? 'border-terracotta-500 bg-terracotta-500 text-white' : 'border-linen-200 bg-white text-espresso-700'}`}>
+                              <Icon name="Heart" className="h-4 w-4" fill={onlyFav ? 'currentColor' : 'none'} />
+                              <span>Обрані</span>
+                            </button>
+                            <select value={sortBy} onChange={(e) => setSortBy(e.target.value)} className="w-full rounded-2xl border border-linen-200 bg-white px-3.5 py-2.5 text-sm font-medium shadow-soft">
+                              <option value="newest">Новіші</option>
+                              <option value="fastest">Швидші</option>
+                              <option value="title">За назвою</option>
+                            </select>
+                          </div>
                         </div>
                       </section>
 
-                      <div className="no-scrollbar -mx-4 flex items-center gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
+                      <div className="no-scrollbar flex w-full items-center gap-2 overflow-x-auto pb-1">
                         {CATEGORIES.map((cat) => {
                           const cnt = categoryCounts[cat.id] || 0;
                           const sel = category === cat.id;
@@ -2134,6 +2411,8 @@
             {settingsOpen && (
               <SettingsModal
                 recipesCount={recipes.length}
+                theme={theme}
+                onSetTheme={setTheme}
                 onClose={() => setSettingsOpen(false)}
                 onExport={exportData}
                 onImportFile={importData}

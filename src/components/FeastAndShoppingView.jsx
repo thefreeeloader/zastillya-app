@@ -196,7 +196,7 @@ export default function FeastAndShoppingView({
     lines.push(
       feastMenu.title
         ? `🛒 Список покупок — ${feastMenu.title}`
-        : '🛒 Список покупок («Застілля»)'
+        : '🛒 Список покупок («Шеф-повар Aleks»)'
     );
     lines.push('');
 
@@ -249,7 +249,7 @@ export default function FeastAndShoppingView({
                 setFeastMenu((prev) => ({ ...prev, title: e.target.value }))
               }
               placeholder="Назва події (наприклад: Великдень, День народження)..."
-              className="w-full bg-transparent font-serif text-2xl font-bold text-espresso-900 placeholder:text-espresso-600/40 focus:outline-none sm:text-3xl"
+              className="w-full bg-transparent font-serif text-xl font-bold text-espresso-900 placeholder:text-espresso-600/40 focus:outline-none sm:text-3xl"
             />
           </div>
 
@@ -473,29 +473,31 @@ export default function FeastAndShoppingView({
             {/* Додати побутові або інші товари вручну */}
             <form
               onSubmit={handleAddManualItem}
-              className="mt-5 flex flex-wrap gap-2 sm:flex-nowrap"
+              className="mt-5 flex flex-col gap-2 sm:flex-row"
             >
               <input
                 type="text"
                 value={newItemName}
                 onChange={(e) => setNewItemName(e.target.value)}
-                placeholder="Додати побутові товари (серветки, вода, фольга...)"
-                className="min-w-[180px] flex-1 rounded-xl border border-linen-200 bg-linen-50/70 px-3.5 py-2.5 text-sm text-espresso-900 placeholder:text-espresso-600/50 focus:border-terracotta-400 focus:bg-white focus:outline-none"
+                placeholder="Додати побутові товари (серветки, вода...)"
+                className="w-full rounded-xl border border-linen-200 bg-linen-50/70 px-3.5 py-2.5 text-sm text-espresso-900 placeholder:text-espresso-600/50 focus:border-terracotta-400 focus:bg-white focus:outline-none sm:flex-1"
               />
-              <input
-                type="text"
-                value={newItemAmount}
-                onChange={(e) => setNewItemAmount(e.target.value)}
-                placeholder="К-сть (2 шт.)"
-                className="w-28 rounded-xl border border-linen-200 bg-linen-50/70 px-3 py-2.5 text-sm text-espresso-900 placeholder:text-espresso-600/50 focus:border-terracotta-400 focus:bg-white focus:outline-none"
-              />
-              <button
-                type="submit"
-                className="inline-flex items-center gap-1.5 rounded-xl bg-terracotta-500 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-terracotta-600"
-              >
-                <Plus className="h-4 w-4" />
-                Додати
-              </button>
+              <div className="grid grid-cols-2 gap-2 sm:flex sm:shrink-0">
+                <input
+                  type="text"
+                  value={newItemAmount}
+                  onChange={(e) => setNewItemAmount(e.target.value)}
+                  placeholder="К-сть (2 шт.)"
+                  className="w-full rounded-xl border border-linen-200 bg-linen-50/70 px-3 py-2.5 text-sm text-espresso-900 placeholder:text-espresso-600/50 focus:border-terracotta-400 focus:bg-white focus:outline-none sm:w-28"
+                />
+                <button
+                  type="submit"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-terracotta-500 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-terracotta-600"
+                >
+                  <Plus className="h-4 w-4" />
+                  Додати
+                </button>
+              </div>
             </form>
 
             {/* Список продуктів */}
@@ -776,11 +778,11 @@ export default function FeastAndShoppingView({
                     />
                   </button>
 
-                  <div className="min-w-0 flex-1">
+                  <div className="min-w-0 flex-1 overflow-hidden">
                     <button
                       type="button"
                       onClick={() => onOpenRecipe(recipe)}
-                      className="truncate text-left font-serif text-base font-bold text-espresso-900 hover:text-terracotta-600"
+                      className="block w-full truncate text-left font-serif text-base font-bold text-espresso-900 hover:text-terracotta-600"
                     >
                       {recipe.title}
                     </button>

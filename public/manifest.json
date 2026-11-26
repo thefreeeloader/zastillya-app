@@ -1,0 +1,17 @@
+{
+  "name": "Шеф-повар Aleks",
+  "short_name": "Шеф-повар Aleks",
+  "description": "Книга домашніх рецептів, планування святкового меню та список покупок",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#FDFBF7",
+  "theme_color": "#CC5538",
+  "icons": [
+    {
+      "src": "./app-icon.png",
+      "sizes": "1024x1024",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

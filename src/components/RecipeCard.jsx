@@ -27,7 +27,7 @@ export default function RecipeCard({
   return (
     <article
       onClick={() => onSelect(recipe)}
-      className="group flex cursor-pointer flex-col overflow-hidden rounded-3xl border border-linen-200/80 bg-white shadow-soft transition-all duration-300 hover:-translate-y-1 hover:border-linen-300 hover:shadow-card"
+      className="group flex cursor-pointer flex-col overflow-hidden rounded-3xl border border-linen-200/80 bg-white shadow-soft transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-1 hover:border-linen-300 hover:shadow-card"
     >
       {/* Фото страви */}
       <div className="relative">
@@ -35,7 +35,7 @@ export default function RecipeCard({
           image={recipe.image}
           title={recipe.title}
           category={recipe.category}
-          className="h-52 w-full"
+          className="h-44 w-full sm:h-52"
         />
 
         {/* Категорія */}
@@ -93,8 +93,8 @@ export default function RecipeCard({
       </div>
 
       {/* Текстовий контент картки */}
-      <div className="flex flex-1 flex-col p-5">
-        <h3 className="font-serif text-xl font-bold leading-snug text-espresso-900 transition-colors group-hover:text-terracotta-600">
+      <div className="flex flex-1 flex-col p-4 sm:p-5">
+        <h3 className="font-serif text-lg font-bold leading-snug text-espresso-900 transition-colors group-hover:text-terracotta-600 sm:text-xl">
           {recipe.title}
         </h3>
 

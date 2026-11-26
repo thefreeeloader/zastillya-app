@@ -1,6 +1,6 @@
 {
   "appId": "com.zastillya.app",
-  "appName": "Застілля",
+  "appName": "Шеф-повар Aleks",
   "webDir": "dist",
   "server": {
     "androidScheme": "https"
