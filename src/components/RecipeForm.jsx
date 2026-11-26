@@ -246,11 +246,11 @@ export default function RecipeForm({ initialRecipe = null, onSave, onCancel }) {
   return (
     <form
       onSubmit={handleSubmit}
-      className="animate-fade-up mx-auto max-w-3xl space-y-6 pb-8"
+      className="animate-fade-up mx-auto w-full max-w-3xl space-y-6 pb-8"
     >
       {/* Заголовок форми */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
+        <div className="min-w-0">
           <h1 className="font-serif text-2xl font-bold text-espresso-900 sm:text-3xl">
             {isEdit ? 'Редагувати рецепт' : 'Додати новий рецепт'}
           </h1>
@@ -261,10 +261,10 @@ export default function RecipeForm({ initialRecipe = null, onSave, onCancel }) {
         <button
           type="button"
           onClick={onCancel}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-linen-200 bg-white px-3.5 py-2 text-sm font-medium text-espresso-700 hover:bg-linen-100"
+          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-linen-200 bg-white px-4 py-2 text-sm font-medium text-espresso-700 hover:bg-linen-100"
         >
-          <X className="h-4 w-4" />
-          Скасувати
+          <X className="h-4 w-4 shrink-0" />
+          <span>Скасувати</span>
         </button>
       </div>
 
@@ -288,7 +288,7 @@ export default function RecipeForm({ initialRecipe = null, onSave, onCancel }) {
               image={image}
               title={title || 'Попередній перегляд'}
               category={category}
-              className="h-44 w-full rounded-2xl border border-linen-200"
+              className="aspect-[16/10] w-full rounded-2xl border border-linen-200"
             />
             {image && (
               <div className="mt-2 flex items-center justify-between gap-2 text-xs">
@@ -649,10 +649,10 @@ export default function RecipeForm({ initialRecipe = null, onSave, onCancel }) {
           onClick={() =>
             setIngredients((prev) => [...prev, createEmptyIngredient()])
           }
-          className="flex w-full items-center justify-center gap-1.5 rounded-2xl border border-dashed border-olive-300 bg-olive-50/50 py-2.5 text-xs font-semibold text-olive-700 transition-colors hover:bg-olive-50"
+          className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-2xl border border-dashed border-olive-300 bg-olive-50/50 py-2.5 text-sm font-semibold text-olive-700 transition-colors hover:bg-olive-50"
         >
-          <Plus className="h-4 w-4" />
-          Додати інгредієнт
+          <Plus className="h-4 w-4 shrink-0" />
+          <span>Додати інгредієнт</span>
         </button>
       </section>
 
@@ -769,10 +769,10 @@ export default function RecipeForm({ initialRecipe = null, onSave, onCancel }) {
         <button
           type="button"
           onClick={() => setSteps((prev) => [...prev, createEmptyStep()])}
-          className="flex w-full items-center justify-center gap-1.5 rounded-2xl border border-dashed border-terracotta-300 bg-terracotta-50/40 py-2.5 text-xs font-semibold text-terracotta-700 transition-colors hover:bg-terracotta-50"
+          className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-2xl border border-dashed border-terracotta-300 bg-terracotta-50/40 py-2.5 text-sm font-semibold text-terracotta-700 transition-colors hover:bg-terracotta-50"
         >
-          <Plus className="h-4 w-4" />
-          Додати крок
+          <Plus className="h-4 w-4 shrink-0" />
+          <span>Додати крок</span>
         </button>
       </section>
 
@@ -815,20 +815,20 @@ export default function RecipeForm({ initialRecipe = null, onSave, onCancel }) {
       </section>
 
       {/* Кнопки збереження */}
-      <div className="flex flex-wrap items-center justify-end gap-3">
+      <div className="grid grid-cols-2 gap-3 sm:flex sm:items-center sm:justify-end">
         <button
           type="button"
           onClick={onCancel}
-          className="rounded-2xl border border-linen-200 bg-white px-5 py-3 text-sm font-semibold text-espresso-700 hover:bg-linen-100"
+          className="min-h-[44px] rounded-2xl border border-linen-200 bg-white px-5 py-3 text-sm font-semibold text-espresso-700 hover:bg-linen-100"
         >
           Скасувати
         </button>
         <button
           type="submit"
-          className="inline-flex items-center gap-2 rounded-2xl bg-terracotta-500 px-6 py-3 text-sm font-semibold text-white shadow-soft transition-colors hover:bg-terracotta-600"
+          className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-2xl bg-terracotta-500 px-6 py-3 text-sm font-semibold text-white shadow-soft transition-colors hover:bg-terracotta-600"
         >
-          <Check className="h-4 w-4" />
-          {isEdit ? 'Зберегти зміни' : 'Зберегти рецепт'}
+          <Check className="h-4 w-4 shrink-0" />
+          <span>{isEdit ? 'Зберегти зміни' : 'Зберегти рецепт'}</span>
         </button>
       </div>
     </form>

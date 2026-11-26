@@ -42,12 +42,12 @@ export default function SettingsModal({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="animate-fade-up w-full max-w-lg overflow-hidden rounded-t-3xl bg-linen-50 shadow-2xl sm:rounded-3xl"
+        className="animate-fade-up flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl bg-linen-50 shadow-2xl sm:rounded-3xl"
       >
         {/* Шапка */}
-        <div className="flex items-center justify-between border-b border-linen-200 bg-white px-5 py-4 sm:px-6">
+        <div className="flex shrink-0 items-center justify-between border-b border-linen-200 bg-white px-5 py-4 sm:px-6">
           <div>
-            <h2 className="font-serif text-xl font-bold text-espresso-900">
+            <h2 className="font-serif text-lg font-bold text-espresso-900 sm:text-xl">
               Налаштування та резервна копія
             </h2>
             <p className="text-xs text-espresso-600">
@@ -58,13 +58,13 @@ export default function SettingsModal({
             type="button"
             onClick={onClose}
             aria-label="Закрити налаштування"
-            className="flex h-9 w-9 items-center justify-center rounded-xl border border-linen-200 text-espresso-700 hover:bg-linen-100"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-linen-200 text-espresso-700 hover:bg-linen-100"
           >
-            <X className="h-4 w-4" />
+            <X className="h-5 w-5" />
           </button>
         </div>
 
-        <div className="space-y-5 p-5 sm:p-6">
+        <div className="pb-safe space-y-4 overflow-y-auto p-5 sm:space-y-5 sm:p-6">
           {/* Блок: Тема оформлення (Світла / Темна) */}
           <section className="rounded-3xl border border-linen-200 bg-white p-4 shadow-soft">
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -80,26 +80,26 @@ export default function SettingsModal({
                 <button
                   type="button"
                   onClick={() => onSetTheme('light')}
-                  className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors ${
                     theme === 'light'
                       ? 'bg-terracotta-500 text-white shadow-sm'
                       : 'text-espresso-700 hover:bg-linen-100'
                   }`}
                 >
-                  <Sun className="h-3.5 w-3.5" />
-                  Світла
+                  <Sun className="h-4 w-4 shrink-0" />
+                  <span>Світла</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => onSetTheme('dark')}
-                  className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors ${
                     theme === 'dark'
                       ? 'bg-terracotta-500 text-white shadow-sm'
                       : 'text-espresso-700 hover:bg-linen-100'
                   }`}
                 >
-                  <Moon className="h-3.5 w-3.5" />
-                  Темна
+                  <Moon className="h-4 w-4 shrink-0" />
+                  <span>Темна</span>
                 </button>
               </div>
             </div>
@@ -127,10 +127,10 @@ export default function SettingsModal({
             <button
               type="button"
               onClick={onExport}
-              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-espresso-900 px-4 py-3 text-sm font-semibold text-white shadow-soft transition-colors hover:bg-espresso-800"
+              className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-2xl bg-espresso-900 px-4 py-3 text-sm font-semibold text-white shadow-soft transition-colors hover:bg-espresso-800"
             >
-              <Download className="h-4 w-4" />
-              Завантажити резервну копію (JSON)
+              <Download className="h-4 w-4 shrink-0" />
+              <span>Завантажити резервну копію (JSON)</span>
             </button>
 
             {/* Режим імпорту + кнопка імпорту */}
@@ -142,26 +142,26 @@ export default function SettingsModal({
                 <button
                   type="button"
                   onClick={() => setImportMode('merge')}
-                  className={`flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${
+                  className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${
                     importMode === 'merge'
                       ? 'border-olive-600 bg-olive-50 text-olive-800'
                       : 'border-linen-200 bg-linen-50/60 text-espresso-700 hover:bg-linen-100'
                   }`}
                 >
-                  {importMode === 'merge' && <Check className="h-3.5 w-3.5" />}
-                  Додати до наявних
+                  {importMode === 'merge' && <Check className="h-3.5 w-3.5 shrink-0" />}
+                  <span>Додати до наявних</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setImportMode('replace')}
-                  className={`flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${
+                  className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${
                     importMode === 'replace'
                       ? 'border-terracotta-500 bg-terracotta-50 text-terracotta-800'
                       : 'border-linen-200 bg-linen-50/60 text-espresso-700 hover:bg-linen-100'
                   }`}
                 >
-                  {importMode === 'replace' && <Check className="h-3.5 w-3.5" />}
-                  Замінити всю базу
+                  {importMode === 'replace' && <Check className="h-3.5 w-3.5 shrink-0" />}
+                  <span>Замінити всю базу</span>
                 </button>
               </div>
 
@@ -175,10 +175,10 @@ export default function SettingsModal({
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="flex w-full items-center justify-center gap-2 rounded-2xl border border-terracotta-200 bg-terracotta-50 px-4 py-3 text-sm font-semibold text-terracotta-700 transition-colors hover:bg-terracotta-100"
+                className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-2xl border border-terracotta-200 bg-terracotta-50 px-4 py-3 text-sm font-semibold text-terracotta-700 transition-colors hover:bg-terracotta-100"
               >
-                <Upload className="h-4 w-4" />
-                Імпортувати рецепти з JSON
+                <Upload className="h-4 w-4 shrink-0" />
+                <span>Імпортувати рецепти з JSON</span>
               </button>
             </div>
           </section>
@@ -190,7 +190,7 @@ export default function SettingsModal({
                 <HardDrive className="h-4 w-4 text-olive-600" />
                 Локальне сховище (localStorage)
               </span>
-              <span className="font-medium text-espresso-600">
+              <span className="shrink-0 whitespace-nowrap font-medium text-espresso-600">
                 {recipesCount}{' '}
                 {pluralize(recipesCount, ['рецепт', 'рецепти', 'рецептів'])} · ~
                 {storageKb} КБ

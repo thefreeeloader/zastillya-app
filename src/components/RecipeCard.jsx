@@ -27,15 +27,15 @@ export default function RecipeCard({
   return (
     <article
       onClick={() => onSelect(recipe)}
-      className="group flex cursor-pointer flex-col overflow-hidden rounded-3xl border border-linen-200/80 bg-white shadow-soft transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-1 hover:border-linen-300 hover:shadow-card"
+      className="group flex w-full max-w-full cursor-pointer flex-col overflow-hidden rounded-3xl border border-linen-200/80 bg-white shadow-soft transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-1 hover:border-linen-300 hover:shadow-card"
     >
       {/* Фото страви */}
-      <div className="relative">
+      <div className="relative w-full">
         <RecipeCover
           image={recipe.image}
           title={recipe.title}
           category={recipe.category}
-          className="h-44 w-full sm:h-52"
+          className="aspect-[16/10] w-full"
         />
 
         {/* Категорія */}
@@ -45,8 +45,8 @@ export default function RecipeCard({
           {recipe.category}
         </span>
 
-        {/* Кнопки дій поверх фото */}
-        <div className="absolute right-3 top-3 flex items-center gap-1.5">
+        {/* Кнопки дій поверх фото (44x44px для зручного натискання пальцем) */}
+        <div className="absolute right-3 top-3 flex items-center gap-2">
           <button
             type="button"
             onClick={(e) => {
@@ -58,16 +58,16 @@ export default function RecipeCard({
                 ? 'Прибрати зі святкового меню'
                 : 'Додати у святкове меню'
             }
-            className={`flex h-9 w-9 items-center justify-center rounded-full backdrop-blur-md transition-all active:scale-90 ${
+            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full backdrop-blur-md transition-all active:scale-90 ${
               isInFeast
                 ? 'bg-olive-600 text-white shadow-sm'
                 : 'bg-white/90 text-espresso-700 hover:bg-white hover:text-olive-600'
             }`}
           >
             {isInFeast ? (
-              <Check className="h-4 w-4" strokeWidth={2.5} />
+              <Check className="h-4 w-4 shrink-0" strokeWidth={2.5} />
             ) : (
-              <UtensilsCrossed className="h-4 w-4" />
+              <UtensilsCrossed className="h-4 w-4 shrink-0" />
             )}
           </button>
 
@@ -78,14 +78,14 @@ export default function RecipeCard({
               onToggleFavorite(recipe.id);
             }}
             title={recipe.isFavorite ? 'Прибрати з обраного' : 'Додати в обране'}
-            className={`flex h-9 w-9 items-center justify-center rounded-full backdrop-blur-md transition-all active:scale-90 ${
+            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full backdrop-blur-md transition-all active:scale-90 ${
               recipe.isFavorite
                 ? 'bg-terracotta-500 text-white shadow-sm'
                 : 'bg-white/90 text-espresso-700 hover:bg-white hover:text-terracotta-500'
             }`}
           >
             <Heart
-              className="h-4 w-4"
+              className="h-4 w-4 shrink-0"
               fill={recipe.isFavorite ? 'currentColor' : 'none'}
             />
           </button>

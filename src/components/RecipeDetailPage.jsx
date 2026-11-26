@@ -126,30 +126,30 @@ export default function RecipeDetailPage({
   }
 
   return (
-    <article className="animate-fade-up space-y-6 pb-10">
+    <article className="animate-fade-up w-full max-w-full space-y-6 pb-10">
       {/* Верхня панель навігації сторінки рецепта */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-2 rounded-2xl border border-linen-200 bg-white px-4 py-2.5 text-sm font-semibold text-espresso-800 shadow-soft transition-colors hover:bg-linen-100"
+          className="inline-flex min-h-[44px] items-center gap-2 rounded-2xl border border-linen-200 bg-white px-4 py-2.5 text-sm font-semibold text-espresso-800 shadow-soft transition-colors hover:bg-linen-100"
         >
-          <ArrowLeft className="h-4 w-4 text-terracotta-500" />
-          Назад до рецептів
+          <ArrowLeft className="h-4 w-4 shrink-0 text-terracotta-500" />
+          <span>Назад до рецептів</span>
         </button>
 
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => onToggleFavorite(recipe.id)}
-            className={`inline-flex items-center gap-1.5 rounded-2xl border px-3.5 py-2.5 text-sm font-semibold shadow-soft transition-colors ${
+            className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-2xl border px-3.5 py-2.5 text-sm font-semibold shadow-soft transition-colors ${
               recipe.isFavorite
                 ? 'border-terracotta-500 bg-terracotta-500 text-white'
                 : 'border-linen-200 bg-white text-espresso-700 hover:bg-linen-100'
             }`}
           >
             <Heart
-              className="h-4 w-4"
+              className="h-4 w-4 shrink-0"
               fill={recipe.isFavorite ? 'currentColor' : 'none'}
             />
             <span className="hidden sm:inline">
@@ -160,37 +160,37 @@ export default function RecipeDetailPage({
           <button
             type="button"
             onClick={() => onEdit(recipe)}
-            className="inline-flex items-center gap-1.5 rounded-2xl border border-linen-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-espresso-800 shadow-soft transition-colors hover:bg-linen-100"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border border-linen-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-espresso-800 shadow-soft transition-colors hover:bg-linen-100"
           >
-            <Edit3 className="h-4 w-4 text-olive-600" />
-            Редагувати
+            <Edit3 className="h-4 w-4 shrink-0 text-olive-600" />
+            <span>Редагувати</span>
           </button>
 
           {!confirmDelete ? (
             <button
               type="button"
               onClick={() => setConfirmDelete(true)}
-              className="inline-flex items-center gap-1.5 rounded-2xl border border-rose-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-rose-700 shadow-soft transition-colors hover:bg-rose-50"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border border-rose-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-rose-700 shadow-soft transition-colors hover:bg-rose-50"
             >
-              <Trash2 className="h-4 w-4" />
-              Видалити
+              <Trash2 className="h-4 w-4 shrink-0" />
+              <span>Видалити</span>
             </button>
           ) : (
-            <div className="flex items-center gap-2 rounded-2xl border border-rose-200 bg-rose-50 px-3 py-1.5">
+            <div className="flex min-h-[44px] items-center gap-2 rounded-2xl border border-rose-200 bg-rose-50 px-3 py-1.5">
               <span className="text-xs font-semibold text-rose-800">
                 Видалити страву?
               </span>
               <button
                 type="button"
                 onClick={() => onDelete(recipe.id)}
-                className="rounded-xl bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-700"
+                className="min-h-[36px] rounded-xl bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-700"
               >
                 Так
               </button>
               <button
                 type="button"
                 onClick={() => setConfirmDelete(false)}
-                className="rounded-xl bg-white px-3 py-1.5 text-xs font-semibold text-espresso-700 hover:bg-linen-100"
+                className="min-h-[36px] rounded-xl bg-white px-3 py-1.5 text-xs font-semibold text-espresso-700 hover:bg-linen-100"
               >
                 Ні
               </button>
@@ -200,13 +200,13 @@ export default function RecipeDetailPage({
       </div>
 
       {/* Герой-блок: Велике фото + назва та опис */}
-      <section className="overflow-hidden rounded-3xl border border-linen-200 bg-white shadow-card">
-        <div className="relative">
+      <section className="w-full max-w-full overflow-hidden rounded-3xl border border-linen-200 bg-white shadow-card">
+        <div className="relative w-full">
           <RecipeCover
             image={recipe.image}
             title={recipe.title}
             category={recipe.category}
-            className="h-64 w-full sm:h-80 lg:h-[400px]"
+            className="aspect-[16/10] max-h-[420px] w-full sm:aspect-[16/9]"
           />
           <div className="pointer-events-none absolute inset-x-0 bottom-0 h-36 bg-gradient-to-t from-espresso-900/80 via-espresso-900/30 to-transparent" />
           <div className="absolute bottom-5 left-5 right-5 sm:bottom-7 sm:left-7 sm:right-7">
@@ -303,22 +303,22 @@ export default function RecipeDetailPage({
                   </p>
                 </div>
               </div>
-              <div className="flex items-center gap-1.5">
+              <div className="flex shrink-0 items-center gap-1.5">
                 <button
                   type="button"
                   onClick={() => setServings((s) => Math.max(1, s - 1))}
                   aria-label="Зменшити кількість порцій"
-                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-terracotta-200 bg-white text-espresso-900 shadow-sm transition-colors hover:bg-terracotta-500 hover:text-white active:scale-95"
+                  className="flex h-11 w-11 items-center justify-center rounded-xl border border-terracotta-200 bg-white text-espresso-900 shadow-sm transition-colors hover:bg-terracotta-500 hover:text-white active:scale-95"
                 >
-                  <Minus className="h-4 w-4" />
+                  <Minus className="h-4 w-4 shrink-0" />
                 </button>
                 <button
                   type="button"
                   onClick={() => setServings((s) => Math.min(40, s + 1))}
                   aria-label="Збільшити кількість порцій"
-                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-terracotta-200 bg-white text-espresso-900 shadow-sm transition-colors hover:bg-terracotta-500 hover:text-white active:scale-95"
+                  className="flex h-11 w-11 items-center justify-center rounded-xl border border-terracotta-200 bg-white text-espresso-900 shadow-sm transition-colors hover:bg-terracotta-500 hover:text-white active:scale-95"
                 >
-                  <Plus className="h-4 w-4" />
+                  <Plus className="h-4 w-4 shrink-0" />
                 </button>
               </div>
             </div>
@@ -330,17 +330,17 @@ export default function RecipeDetailPage({
               <button
                 type="button"
                 onClick={() => setCookingMode(true)}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-terracotta-500 px-5 py-2.5 text-sm font-semibold text-white shadow-soft transition-colors hover:bg-terracotta-600 sm:w-auto"
+                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-2xl bg-terracotta-500 px-5 py-2.5 text-sm font-semibold text-white shadow-soft transition-colors hover:bg-terracotta-600 sm:w-auto"
               >
-                <Play className="h-4 w-4 fill-current" />
-                Режим готування
+                <Play className="h-4 w-4 shrink-0 fill-current" />
+                <span>Режим готування</span>
               </button>
             )}
 
             <button
               type="button"
               onClick={() => onToggleFeast(recipe, servings)}
-              className={`inline-flex w-full items-center justify-center gap-2 rounded-2xl border px-4 py-2.5 text-sm font-semibold transition-colors sm:w-auto ${
+              className={`inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-2xl border px-4 py-2.5 text-sm font-semibold transition-colors sm:w-auto ${
                 isInFeast
                   ? 'border-olive-600 bg-olive-600 text-white hover:bg-olive-700'
                   : 'border-olive-200 bg-olive-50 text-olive-700 hover:bg-olive-100'
@@ -348,11 +348,13 @@ export default function RecipeDetailPage({
             >
               {isInFeast ? (
                 <>
-                  <Check className="h-4 w-4" />У святковому меню
+                  <Check className="h-4 w-4 shrink-0" />
+                  <span>У святковому меню</span>
                 </>
               ) : (
                 <>
-                  <UtensilsCrossed className="h-4 w-4" />У святкове меню
+                  <UtensilsCrossed className="h-4 w-4 shrink-0" />
+                  <span>У святкове меню</span>
                 </>
               )}
             </button>
@@ -360,7 +362,7 @@ export default function RecipeDetailPage({
             <button
               type="button"
               onClick={handleSendToShopping}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-2xl border border-terracotta-200 bg-terracotta-50 px-4 py-2.5 text-center text-sm font-semibold text-terracotta-700 transition-colors hover:bg-terracotta-100 sm:w-auto"
+              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-2xl border border-terracotta-200 bg-terracotta-50 px-4 py-2.5 text-center text-sm font-semibold text-terracotta-700 transition-colors hover:bg-terracotta-100 sm:w-auto"
             >
               <ShoppingBag className="h-4 w-4 shrink-0 text-terracotta-600" />
               <span>Додати інгредієнти до списку покупок ({servings} порц.)</span>
@@ -369,10 +371,10 @@ export default function RecipeDetailPage({
             <button
               type="button"
               onClick={handleCopyRecipe}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-2xl border border-linen-200 bg-white px-4 py-2.5 text-sm font-semibold text-espresso-700 transition-colors hover:bg-linen-100 sm:w-auto"
+              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-2xl border border-linen-200 bg-white px-4 py-2.5 text-sm font-semibold text-espresso-700 transition-colors hover:bg-linen-100 sm:w-auto"
             >
-              <Copy className="h-4 w-4" />
-              Копіювати
+              <Copy className="h-4 w-4 shrink-0" />
+              <span>Копіювати</span>
             </button>
           </div>
         </div>

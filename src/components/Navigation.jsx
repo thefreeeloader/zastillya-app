@@ -103,7 +103,7 @@ export default function Navigation({
           </nav>
 
           {/* Перемикач теми + Кнопка Налаштувань */}
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             <button
               type="button"
               onClick={onToggleTheme}
@@ -117,12 +117,12 @@ export default function Navigation({
                   ? 'Увімкнути світлу тему'
                   : 'Увімкнути темну тему'
               }
-              className="flex h-9 w-9 items-center justify-center rounded-2xl border border-linen-200 bg-white text-espresso-800 shadow-soft transition-colors hover:border-linen-300 hover:bg-linen-100"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-linen-200 bg-white text-espresso-800 shadow-soft transition-colors hover:border-linen-300 hover:bg-linen-100"
             >
               {theme === 'dark' ? (
-                <Sun className="h-4 w-4 text-amber-400" />
+                <Sun className="h-5 w-5 shrink-0 text-amber-400" />
               ) : (
-                <Moon className="h-4 w-4 text-espresso-700" />
+                <Moon className="h-5 w-5 shrink-0 text-espresso-700" />
               )}
             </button>
 
@@ -130,9 +130,9 @@ export default function Navigation({
               type="button"
               onClick={onOpenSettings}
               title="Налаштування · Експорт / Імпорт бази рецептів (JSON)"
-              className="inline-flex items-center gap-2 rounded-2xl border border-linen-200 bg-white px-3 py-2 text-xs font-semibold text-espresso-800 shadow-soft transition-colors hover:border-linen-300 hover:bg-linen-100"
+              className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center gap-2 rounded-2xl border border-linen-200 bg-white px-3 py-2 text-xs font-semibold text-espresso-800 shadow-soft transition-colors hover:border-linen-300 hover:bg-linen-100"
             >
-              <Settings className="h-4 w-4 text-terracotta-500" />
+              <Settings className="h-5 w-5 shrink-0 text-terracotta-500 sm:h-4 sm:w-4" />
               <span className="hidden sm:inline">Налаштування</span>
             </button>
           </div>
@@ -183,7 +183,7 @@ export default function Navigation({
                 key={item.id}
                 type="button"
                 onClick={() => onTabChange(item.id)}
-                className={`relative flex flex-col items-center justify-center rounded-xl py-1.5 transition-colors ${
+                className={`relative flex min-h-[48px] flex-col items-center justify-center rounded-xl py-1.5 transition-colors ${
                   isActive ? 'text-terracotta-600' : 'text-espresso-600'
                 }`}
               >

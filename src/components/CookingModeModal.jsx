@@ -78,39 +78,41 @@ export default function CookingModeModal({ recipe, servings, onClose }) {
     : 100;
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-linen-50 text-espresso-900">
-      {/* Верхня панель */}
-      <div className="flex items-center justify-between border-b border-linen-200 bg-white px-4 py-3.5 sm:px-6">
-        <div className="min-w-0">
-          <p className="text-xs font-semibold uppercase tracking-wider text-terracotta-500">
-            Режим готування
-          </p>
-          <h2 className="truncate font-serif text-lg font-bold text-espresso-900 sm:text-xl">
-            {recipe.title}
-          </h2>
-        </div>
+    <div className="fixed inset-0 z-50 flex w-full max-w-full flex-col overflow-x-hidden bg-linen-50 text-espresso-900">
+      {/* Верхня панель із safe-area-inset-top */}
+      <div className="pt-safe border-b border-linen-200 bg-white">
+        <div className="flex items-center justify-between gap-3 px-4 py-3 sm:px-6">
+          <div className="min-w-0">
+            <p className="text-xs font-semibold uppercase tracking-wider text-terracotta-500">
+              Режим готування
+            </p>
+            <h2 className="truncate font-serif text-lg font-bold text-espresso-900 sm:text-xl">
+              {recipe.title}
+            </h2>
+          </div>
 
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setShowIngredients((v) => !v)}
-            className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors sm:text-sm ${
-              showIngredients
-                ? 'border-olive-600 bg-olive-600 text-white'
-                : 'border-linen-200 bg-linen-50 text-espresso-800 hover:bg-linen-100'
-            }`}
-          >
-            <ListChecks className="h-4 w-4" />
-            <span>Інгредієнти</span>
-          </button>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Закрити режим готування"
-            className="flex h-10 w-10 items-center justify-center rounded-xl border border-linen-200 bg-white text-espresso-700 hover:bg-linen-100"
-          >
-            <X className="h-5 w-5" />
-          </button>
+          <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setShowIngredients((v) => !v)}
+              className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors sm:text-sm ${
+                showIngredients
+                  ? 'border-olive-600 bg-olive-600 text-white'
+                  : 'border-linen-200 bg-linen-50 text-espresso-800 hover:bg-linen-100'
+              }`}
+            >
+              <ListChecks className="h-4 w-4 shrink-0" />
+              <span>Інгредієнти</span>
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Закрити режим готування"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-linen-200 bg-white text-espresso-700 hover:bg-linen-100"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
         </div>
       </div>
 
@@ -258,36 +260,36 @@ export default function CookingModeModal({ recipe, servings, onClose }) {
         )}
       </div>
 
-      {/* Нижні кнопки навігації по кроках */}
-      <div className="border-t border-linen-200 bg-white px-4 py-4 sm:px-6">
+      {/* Нижні кнопки навігації по кроках із safe-area-inset-bottom */}
+      <div className="pb-safe border-t border-linen-200 bg-white px-4 pt-3 sm:px-6 sm:py-4">
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-3">
           <button
             type="button"
             disabled={currentIndex === 0}
             onClick={() => setCurrentIndex((i) => Math.max(0, i - 1))}
-            className="inline-flex items-center gap-1.5 rounded-2xl border border-linen-200 px-4 py-3 text-sm font-semibold text-espresso-800 transition-colors hover:bg-linen-100 disabled:cursor-not-allowed disabled:opacity-40"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border border-linen-200 px-4 py-3 text-sm font-semibold text-espresso-800 transition-colors hover:bg-linen-100 disabled:cursor-not-allowed disabled:opacity-40"
           >
-            <ChevronLeft className="h-4 w-4" />
-            Назад
+            <ChevronLeft className="h-4 w-4 shrink-0" />
+            <span>Назад</span>
           </button>
 
           {currentIndex < steps.length - 1 ? (
             <button
               type="button"
               onClick={() => setCurrentIndex((i) => i + 1)}
-              className="inline-flex items-center gap-1.5 rounded-2xl bg-espresso-900 px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-espresso-800"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl bg-espresso-900 px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-espresso-800"
             >
-              Наступний крок
-              <ChevronRight className="h-4 w-4" />
+              <span>Наступний крок</span>
+              <ChevronRight className="h-4 w-4 shrink-0" />
             </button>
           ) : (
             <button
               type="button"
               onClick={onClose}
-              className="inline-flex items-center gap-1.5 rounded-2xl bg-olive-600 px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-olive-700"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl bg-olive-600 px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-olive-700"
             >
-              <Check className="h-4 w-4" />
-              Готово! Смачного
+              <Check className="h-4 w-4 shrink-0" />
+              <span>Готово! Смачного</span>
             </button>
           )}
         </div>

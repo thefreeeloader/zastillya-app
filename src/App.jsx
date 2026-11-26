@@ -383,7 +383,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen overflow-x-clip bg-linen-50 pb-28 text-espresso-900 md:pb-12">
+    <div className="pb-nav-safe min-h-screen w-full max-w-full overflow-x-hidden bg-linen-50 text-espresso-900">
       {/* Навігація (Десктоп зверху + Мобільна знизу) */}
       <Navigation
         activeTab={activeTab}
@@ -396,7 +396,7 @@ export default function App() {
       />
 
       {/* Основна область контенту */}
-      <main className="mx-auto max-w-6xl px-4 pt-4 sm:px-6 sm:pt-8">
+      <main className="mx-auto w-full max-w-6xl overflow-x-hidden px-4 pt-4 sm:px-6 sm:pt-8">
         {/* ДЕТАЛЬНА СТОРІНКА РЕЦЕПТА */}
         {selectedRecipe ? (
           <RecipeDetailPage
@@ -459,14 +459,14 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => setOnlyFavorites((v) => !v)}
-                        className={`inline-flex items-center justify-center gap-1.5 rounded-2xl border px-3.5 py-2.5 text-sm font-semibold shadow-soft transition-colors ${
+                        className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-2xl border px-3.5 py-2.5 text-sm font-semibold shadow-soft transition-colors ${
                           onlyFavorites
                             ? 'border-terracotta-500 bg-terracotta-500 text-white'
                             : 'border-linen-200 bg-white text-espresso-700 hover:bg-linen-100'
                         }`}
                       >
                         <Heart
-                          className="h-4 w-4"
+                          className="h-4 w-4 shrink-0"
                           fill={onlyFavorites ? 'currentColor' : 'none'}
                         />
                         <span>Обрані</span>
@@ -478,7 +478,7 @@ export default function App() {
                           value={sortBy}
                           onChange={(e) => setSortBy(e.target.value)}
                           aria-label="Сортування"
-                          className="w-full appearance-none rounded-2xl border border-linen-200 bg-white py-2.5 pl-8 pr-4 text-sm font-medium text-espresso-800 shadow-soft focus:border-terracotta-400 focus:outline-none"
+                          className="min-h-[44px] w-full appearance-none rounded-2xl border border-linen-200 bg-white py-2.5 pl-8 pr-4 text-sm font-medium text-espresso-800 shadow-soft focus:border-terracotta-400 focus:outline-none"
                         >
                           <option value="newest">Новіші</option>
                           <option value="fastest">Швидші</option>
@@ -505,7 +505,7 @@ export default function App() {
                         aria-selected={isSelected}
                         type="button"
                         onClick={() => setActiveCategory(cat.id)}
-                        className={`inline-flex shrink-0 items-center gap-2 rounded-full border px-4 py-2 text-xs font-semibold transition-all sm:text-sm ${
+                        className={`inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-full border px-4 py-2 text-xs font-semibold transition-all sm:text-sm ${
                           isSelected
                             ? 'border-espresso-900 bg-espresso-900 text-white shadow-soft'
                             : 'border-linen-200 bg-white text-espresso-700 hover:border-linen-300 hover:bg-linen-100'

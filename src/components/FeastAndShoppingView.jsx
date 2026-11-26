@@ -320,26 +320,26 @@ export default function FeastAndShoppingView({
         <button
           type="button"
           onClick={() => setMobilePanel('shopping')}
-          className={`flex items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-semibold transition-colors ${
+          className={`flex min-h-[44px] items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-semibold transition-colors ${
             mobilePanel === 'shopping'
               ? 'bg-terracotta-500 text-white'
               : 'text-espresso-700'
           }`}
         >
-          <ShoppingBag className="h-4 w-4" />
-          Покупки ({totalShoppingCount - checkedCount})
+          <ShoppingBag className="h-4 w-4 shrink-0" />
+          <span>Покупки ({totalShoppingCount - checkedCount})</span>
         </button>
         <button
           type="button"
           onClick={() => setMobilePanel('feast')}
-          className={`flex items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-semibold transition-colors ${
+          className={`flex min-h-[44px] items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-semibold transition-colors ${
             mobilePanel === 'feast'
               ? 'bg-espresso-900 text-white'
               : 'text-espresso-700'
           }`}
         >
-          <UtensilsCrossed className="h-4 w-4" />
-          Меню ({plannedDishes.length})
+          <UtensilsCrossed className="h-4 w-4 shrink-0" />
+          <span>Меню ({plannedDishes.length})</span>
         </button>
       </div>
 
@@ -492,10 +492,10 @@ export default function FeastAndShoppingView({
                 />
                 <button
                   type="submit"
-                  className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-terracotta-500 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-terracotta-600"
+                  className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-terracotta-500 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-terracotta-600"
                 >
-                  <Plus className="h-4 w-4" />
-                  Додати
+                  <Plus className="h-4 w-4 shrink-0" />
+                  <span>Додати</span>
                 </button>
               </div>
             </form>

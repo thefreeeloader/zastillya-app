@@ -18,7 +18,12 @@ const CATEGORY_ICONS = {
   'Святковий стіл': Sparkles,
 };
 
-export default function RecipeCover({ image, title, category, className = 'h-48' }) {
+export default function RecipeCover({
+  image,
+  title,
+  category,
+  className = 'w-full aspect-[16/10]',
+}) {
   const [imgError, setImgError] = useState(false);
 
   useEffect(() => {
@@ -32,13 +37,13 @@ export default function RecipeCover({ image, title, category, className = 'h-48'
 
   if (image && !imgError) {
     return (
-      <div className={`relative overflow-hidden bg-linen-200 ${className}`}>
+      <div className={`relative w-full max-w-full overflow-hidden bg-linen-200 ${className}`}>
         <img
           src={image}
           alt={title}
           loading="lazy"
           onError={() => setImgError(true)}
-          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+          className="block h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
         />
       </div>
     );
@@ -46,7 +51,7 @@ export default function RecipeCover({ image, title, category, className = 'h-48'
 
   return (
     <div
-      className={`relative flex items-center justify-center overflow-hidden bg-gradient-to-br ${theme.gradient} ${className}`}
+      className={`relative flex w-full max-w-full items-center justify-center overflow-hidden bg-gradient-to-br ${theme.gradient} ${className}`}
     >
       <div className="pointer-events-none absolute -right-8 -top-8 h-32 w-32 rounded-full bg-white/10" />
       <div className="pointer-events-none absolute -bottom-10 -left-10 h-36 w-36 rounded-full bg-black/10" />
@@ -54,7 +59,6 @@ export default function RecipeCover({ image, title, category, className = 'h-48'
         <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white/15 backdrop-blur-sm">
           <Icon className="h-7 w-7" strokeWidth={1.75} />
         </div>
-        <span className="text-xs font-medium tracking-wide text-white/80">{category}</span>
       </div>
     </div>
   );

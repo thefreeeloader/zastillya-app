@@ -2,7 +2,7 @@
 <html lang="uk">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
     <meta name="theme-color" content="#CC5538" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Шеф-повар Aleks" />
@@ -117,6 +117,14 @@
       }
       .pb-safe {
         padding-bottom: max(0.5rem, env(safe-area-inset-bottom, 0px));
+      }
+      .pb-nav-safe {
+        padding-bottom: calc(6.5rem + env(safe-area-inset-bottom, 0px));
+      }
+      @media (min-width: 768px) {
+        .pb-nav-safe {
+          padding-bottom: 3rem;
+        }
       }
 
       /* ================= ТЕПЛА ТЕМНА ТЕМА ================= */
@@ -329,7 +337,7 @@
     <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
     <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   </head>
-  <body class="bg-linen-50 text-espresso-900 antialiased selection:bg-terracotta-100 selection:text-terracotta-700">
+  <body class="overflow-x-hidden bg-linen-50 text-espresso-900 antialiased selection:bg-terracotta-100 selection:text-terracotta-700">
     <div id="root"></div>
 
     <script type="text/babel">
@@ -795,7 +803,7 @@
       }
 
       /* ================= КОМПОНЕНТИ ================= */
-      function RecipeCover({ image, title, category, className = 'h-48' }) {
+      function RecipeCover({ image, title, category, className = 'w-full aspect-[16/10]' }) {
         const [err, setErr] = useState(false);
         useEffect(() => setErr(false), [image]);
         const theme = CATEGORY_THEMES[category] || {
@@ -804,26 +812,25 @@
         };
         if (image && !err) {
           return (
-            <div className={`relative overflow-hidden bg-linen-200 ${className}`}>
+            <div className={`relative w-full max-w-full overflow-hidden bg-linen-200 ${className}`}>
               <img
                 src={image}
                 alt={title}
                 loading="lazy"
                 onError={() => setErr(true)}
-                className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                className="block h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
               />
             </div>
           );
         }
         return (
-          <div className={`relative flex items-center justify-center overflow-hidden bg-gradient-to-br ${theme.gradient} ${className}`}>
+          <div className={`relative flex w-full max-w-full items-center justify-center overflow-hidden bg-gradient-to-br ${theme.gradient} ${className}`}>
             <div className="pointer-events-none absolute -right-8 -top-8 h-32 w-32 rounded-full bg-white/10" />
             <div className="pointer-events-none absolute -bottom-10 -left-10 h-36 w-36 rounded-full bg-black/10" />
             <div className="relative flex flex-col items-center gap-2 text-white/90">
               <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white/15 backdrop-blur-sm">
                 <Icon name={theme.icon} className="h-7 w-7" strokeWidth={1.75} />
               </div>
-              <span className="text-xs font-medium tracking-wide text-white/80">{category}</span>
             </div>
           </div>
         );
@@ -879,18 +886,18 @@
                   })}
                 </nav>
 
-                <div className="flex items-center gap-2">
+                <div className="flex shrink-0 items-center gap-2">
                   <button
                     type="button"
                     onClick={onToggleTheme}
                     title={theme === 'dark' ? 'Увімкнути світлу тему' : 'Увімкнути темну тему'}
                     aria-label={theme === 'dark' ? 'Увімкнути світлу тему' : 'Увімкнути темну тему'}
-                    className="flex h-9 w-9 items-center justify-center rounded-2xl border border-linen-200 bg-white text-espresso-800 shadow-soft hover:bg-linen-100"
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-linen-200 bg-white text-espresso-800 shadow-soft hover:bg-linen-100"
                   >
-                    <Icon name={theme === 'dark' ? 'Sun' : 'Moon'} className={`h-4 w-4 ${theme === 'dark' ? 'text-amber-400' : 'text-espresso-700'}`} />
+                    <Icon name={theme === 'dark' ? 'Sun' : 'Moon'} className={`h-5 w-5 ${theme === 'dark' ? 'text-amber-400' : 'text-espresso-700'}`} />
                   </button>
-                  <button type="button" onClick={onOpenSettings} title="Налаштування · Експорт / Імпорт бази рецептів (JSON)" className="inline-flex items-center gap-2 rounded-2xl border border-linen-200 bg-white px-3 py-2 text-xs font-semibold text-espresso-800 shadow-soft hover:bg-linen-100">
-                    <Icon name="Settings" className="h-4 w-4 text-terracotta-500" />
+                  <button type="button" onClick={onOpenSettings} title="Налаштування · Експорт / Імпорт бази рецептів (JSON)" className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center gap-2 rounded-2xl border border-linen-200 bg-white px-3 py-2 text-xs font-semibold text-espresso-800 shadow-soft hover:bg-linen-100">
+                    <Icon name="Settings" className="h-5 w-5 text-terracotta-500 sm:h-4 sm:w-4" />
                     <span className="hidden sm:inline">Налаштування</span>
                   </button>
                 </div>
@@ -938,17 +945,17 @@
             onClick={() => onSelect(recipe)}
             className="group flex cursor-pointer flex-col overflow-hidden rounded-3xl border border-linen-200/80 bg-white shadow-soft transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-1 hover:border-linen-300 hover:shadow-card"
           >
-            <div className="relative">
-              <RecipeCover image={recipe.image} title={recipe.title} category={recipe.category} className="h-44 w-full sm:h-52" />
+            <div className="relative w-full">
+              <RecipeCover image={recipe.image} title={recipe.title} category={recipe.category} className="aspect-[16/10] w-full" />
               <span className={`absolute left-3.5 top-3.5 rounded-full border px-3 py-1 text-xs font-semibold backdrop-blur-md ${theme.badgeBg} bg-white/90`}>
                 {recipe.category}
               </span>
-              <div className="absolute right-3 top-3 flex items-center gap-1.5">
+              <div className="absolute right-3 top-3 flex items-center gap-2">
                 <button
                   type="button"
                   onClick={(e) => { e.stopPropagation(); onToggleFeast(recipe); }}
                   title={isInFeast ? 'Прибрати зі святкового меню' : 'Додати у святкове меню'}
-                  className={`flex h-9 w-9 items-center justify-center rounded-full backdrop-blur-md transition-all ${isInFeast ? 'bg-olive-600 text-white' : 'bg-white/90 text-espresso-700 hover:bg-white hover:text-olive-600'}`}
+                  className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full backdrop-blur-md transition-all ${isInFeast ? 'bg-olive-600 text-white' : 'bg-white/90 text-espresso-700 hover:bg-white hover:text-olive-600'}`}
                 >
                   <Icon name={isInFeast ? 'Check' : 'UtensilsCrossed'} className="h-4 w-4" strokeWidth={isInFeast ? 2.5 : 2} />
                 </button>
@@ -956,7 +963,7 @@
                   type="button"
                   onClick={(e) => { e.stopPropagation(); onToggleFavorite(recipe.id); }}
                   title={recipe.isFavorite ? 'В обраному' : 'Додати в обране'}
-                  className={`flex h-9 w-9 items-center justify-center rounded-full backdrop-blur-md transition-all ${recipe.isFavorite ? 'bg-terracotta-500 text-white' : 'bg-white/90 text-espresso-700 hover:bg-white hover:text-terracotta-500'}`}
+                  className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full backdrop-blur-md transition-all ${recipe.isFavorite ? 'bg-terracotta-500 text-white' : 'bg-white/90 text-espresso-700 hover:bg-white hover:text-terracotta-500'}`}
                 >
                   <Icon name="Heart" className="h-4 w-4" fill={recipe.isFavorite ? 'currentColor' : 'none'} />
                 </button>
@@ -1037,20 +1044,22 @@
         const pct = steps.length ? Math.round(((idx + 1) / steps.length) * 100) : 100;
 
         return (
-          <div className="fixed inset-0 z-50 flex flex-col bg-linen-50 text-espresso-900">
-            <div className="flex items-center justify-between border-b border-linen-200 bg-white px-4 py-3.5 sm:px-6">
-              <div className="min-w-0">
-                <p className="text-xs font-semibold uppercase tracking-wider text-terracotta-500">Режим готування</p>
-                <h2 className="truncate font-serif text-lg font-bold sm:text-xl">{recipe.title}</h2>
-              </div>
-              <div className="flex items-center gap-2">
-                <button type="button" onClick={() => setShowIng((v) => !v)} className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold sm:text-sm ${showIng ? 'border-olive-600 bg-olive-600 text-white' : 'border-linen-200 bg-linen-50 text-espresso-800'}`}>
-                  <Icon name="ListChecks" className="h-4 w-4" />
-                  <span>Інгредієнти</span>
-                </button>
-                <button type="button" onClick={onClose} className="flex h-10 w-10 items-center justify-center rounded-xl border border-linen-200 bg-white text-espresso-700 hover:bg-linen-100">
-                  <Icon name="X" className="h-5 w-5" />
-                </button>
+          <div className="fixed inset-0 z-50 flex w-full max-w-full flex-col overflow-x-hidden bg-linen-50 text-espresso-900">
+            <div className="pt-safe border-b border-linen-200 bg-white">
+              <div className="flex items-center justify-between gap-3 px-4 py-3 sm:px-6">
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-terracotta-500">Режим готування</p>
+                  <h2 className="truncate font-serif text-lg font-bold sm:text-xl">{recipe.title}</h2>
+                </div>
+                <div className="flex shrink-0 items-center gap-2">
+                  <button type="button" onClick={() => setShowIng((v) => !v)} className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold sm:text-sm ${showIng ? 'border-olive-600 bg-olive-600 text-white' : 'border-linen-200 bg-linen-50 text-espresso-800'}`}>
+                    <Icon name="ListChecks" className="h-4 w-4" />
+                    <span>Інгредієнти</span>
+                  </button>
+                  <button type="button" onClick={onClose} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-linen-200 bg-white text-espresso-700 hover:bg-linen-100">
+                    <Icon name="X" className="h-5 w-5" />
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -1118,17 +1127,17 @@
               )}
             </div>
 
-            <div className="border-t border-linen-200 bg-white px-4 py-4 sm:px-6">
+            <div className="pb-safe border-t border-linen-200 bg-white px-4 pt-3 sm:px-6 sm:py-4">
               <div className="mx-auto flex max-w-3xl items-center justify-between gap-3">
-                <button type="button" disabled={idx === 0} onClick={() => setIdx((i) => Math.max(0, i - 1))} className="inline-flex items-center gap-1.5 rounded-2xl border border-linen-200 px-4 py-3 text-sm font-semibold disabled:opacity-40">
+                <button type="button" disabled={idx === 0} onClick={() => setIdx((i) => Math.max(0, i - 1))} className="inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border border-linen-200 px-4 py-3 text-sm font-semibold disabled:opacity-40">
                   <Icon name="ChevronLeft" className="h-4 w-4" /> Назад
                 </button>
                 {idx < steps.length - 1 ? (
-                  <button type="button" onClick={() => setIdx((i) => i + 1)} className="inline-flex items-center gap-1.5 rounded-2xl bg-espresso-900 px-6 py-3 text-sm font-semibold text-white hover:bg-espresso-800">
+                  <button type="button" onClick={() => setIdx((i) => i + 1)} className="inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl bg-espresso-900 px-6 py-3 text-sm font-semibold text-white hover:bg-espresso-800">
                     Наступний крок <Icon name="ChevronRight" className="h-4 w-4" />
                   </button>
                 ) : (
-                  <button type="button" onClick={onClose} className="inline-flex items-center gap-1.5 rounded-2xl bg-olive-600 px-6 py-3 text-sm font-semibold text-white hover:bg-olive-700">
+                  <button type="button" onClick={onClose} className="inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl bg-olive-600 px-6 py-3 text-sm font-semibold text-white hover:bg-olive-700">
                     <Icon name="Check" className="h-4 w-4" /> Готово! Смачного
                   </button>
                 )}
@@ -1185,21 +1194,21 @@
         return (
           <article className="animate-fade-up space-y-6 pb-10">
             {/* Верхня панель */}
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <button type="button" onClick={onBack} className="inline-flex items-center gap-2 rounded-2xl border border-linen-200 bg-white px-4 py-2.5 text-sm font-semibold text-espresso-800 shadow-soft hover:bg-linen-100">
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
+              <button type="button" onClick={onBack} className="inline-flex min-h-[44px] items-center gap-2 rounded-2xl border border-linen-200 bg-white px-4 py-2.5 text-sm font-semibold text-espresso-800 shadow-soft hover:bg-linen-100">
                 <Icon name="ArrowLeft" className="h-4 w-4 text-terracotta-500" /> Назад до рецептів
               </button>
 
               <div className="flex flex-wrap items-center gap-2">
-                <button type="button" onClick={() => onToggleFavorite(recipe.id)} className={`inline-flex items-center gap-1.5 rounded-2xl border px-3.5 py-2.5 text-sm font-semibold shadow-soft ${recipe.isFavorite ? 'border-terracotta-500 bg-terracotta-500 text-white' : 'border-linen-200 bg-white text-espresso-700 hover:bg-linen-100'}`}>
+                <button type="button" onClick={() => onToggleFavorite(recipe.id)} className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-2xl border px-3.5 py-2.5 text-sm font-semibold shadow-soft ${recipe.isFavorite ? 'border-terracotta-500 bg-terracotta-500 text-white' : 'border-linen-200 bg-white text-espresso-700 hover:bg-linen-100'}`}>
                   <Icon name="Heart" className="h-4 w-4" fill={recipe.isFavorite ? 'currentColor' : 'none'} />
                   <span className="hidden sm:inline">{recipe.isFavorite ? 'В обраному' : 'В обране'}</span>
                 </button>
-                <button type="button" onClick={() => onEdit(recipe)} className="inline-flex items-center gap-1.5 rounded-2xl border border-linen-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-espresso-800 shadow-soft hover:bg-linen-100">
+                <button type="button" onClick={() => onEdit(recipe)} className="inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border border-linen-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-espresso-800 shadow-soft hover:bg-linen-100">
                   <Icon name="Edit3" className="h-4 w-4 text-olive-600" /> Редагувати
                 </button>
                 {!confirmDel ? (
-                  <button type="button" onClick={() => setConfirmDel(true)} className="inline-flex items-center gap-1.5 rounded-2xl border border-rose-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-rose-700 shadow-soft hover:bg-rose-50">
+                  <button type="button" onClick={() => setConfirmDel(true)} className="inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border border-rose-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-rose-700 shadow-soft hover:bg-rose-50">
                     <Icon name="Trash2" className="h-4 w-4" /> Видалити
                   </button>
                 ) : (
@@ -1215,7 +1224,7 @@
             {/* Велике фото + опис + параметри + калькулятор порцій */}
             <section className="overflow-hidden rounded-3xl border border-linen-200 bg-white shadow-card">
               <div className="relative">
-                <RecipeCover image={recipe.image} title={recipe.title} category={recipe.category} className="h-64 w-full sm:h-80 lg:h-[400px]" />
+                <RecipeCover image={recipe.image} title={recipe.title} category={recipe.category} className="aspect-[16/10] max-h-[420px] w-full sm:aspect-[16/9]" />
                 <div className="pointer-events-none absolute inset-x-0 bottom-0 h-36 bg-gradient-to-t from-espresso-900/80 via-espresso-900/30 to-transparent" />
                 <div className="absolute bottom-5 left-5 right-5 sm:bottom-7 sm:left-7 sm:right-7">
                   <div className="flex flex-wrap items-center gap-2">
@@ -1268,11 +1277,11 @@
                         <p className="text-base font-bold">{servings} {pluralize(servings, ['порція', 'порції', 'порцій'])}</p>
                       </div>
                     </div>
-                    <div className="flex items-center gap-1.5">
-                      <button type="button" onClick={() => setServings((s) => Math.max(1, s - 1))} aria-label="Зменшити порції" className="flex h-9 w-9 items-center justify-center rounded-xl border border-terracotta-200 bg-white hover:bg-terracotta-500 hover:text-white">
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      <button type="button" onClick={() => setServings((s) => Math.max(1, s - 1))} aria-label="Зменшити порції" className="flex h-11 w-11 items-center justify-center rounded-xl border border-terracotta-200 bg-white hover:bg-terracotta-500 hover:text-white">
                         <Icon name="Minus" className="h-4 w-4" />
                       </button>
-                      <button type="button" onClick={() => setServings((s) => Math.min(40, s + 1))} aria-label="Збільшити порції" className="flex h-9 w-9 items-center justify-center rounded-xl border border-terracotta-200 bg-white hover:bg-terracotta-500 hover:text-white">
+                      <button type="button" onClick={() => setServings((s) => Math.min(40, s + 1))} aria-label="Збільшити порції" className="flex h-11 w-11 items-center justify-center rounded-xl border border-terracotta-200 bg-white hover:bg-terracotta-500 hover:text-white">
                         <Icon name="Plus" className="h-4 w-4" />
                       </button>
                     </div>
@@ -1281,15 +1290,15 @@
 
                 <div className="flex flex-col gap-2.5 border-t border-linen-100 pt-5 sm:flex-row sm:flex-wrap sm:items-center">
                   {recipe.steps?.length > 0 && (
-                    <button type="button" onClick={() => setCooking(true)} className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-terracotta-500 px-5 py-2.5 text-sm font-semibold text-white shadow-soft hover:bg-terracotta-600 sm:w-auto">
+                    <button type="button" onClick={() => setCooking(true)} className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-2xl bg-terracotta-500 px-5 py-2.5 text-sm font-semibold text-white shadow-soft hover:bg-terracotta-600 sm:w-auto">
                       <Icon name="Play" className="h-4 w-4" fill="currentColor" /> Режим готування
                     </button>
                   )}
-                  <button type="button" onClick={() => onToggleFeast(recipe, servings)} className={`inline-flex w-full items-center justify-center gap-2 rounded-2xl border px-4 py-2.5 text-sm font-semibold sm:w-auto ${isInFeast ? 'border-olive-600 bg-olive-600 text-white' : 'border-olive-200 bg-olive-50 text-olive-700 hover:bg-olive-100'}`}>
+                  <button type="button" onClick={() => onToggleFeast(recipe, servings)} className={`inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-2xl border px-4 py-2.5 text-sm font-semibold sm:w-auto ${isInFeast ? 'border-olive-600 bg-olive-600 text-white' : 'border-olive-200 bg-olive-50 text-olive-700 hover:bg-olive-100'}`}>
                     <Icon name={isInFeast ? 'Check' : 'UtensilsCrossed'} className="h-4 w-4" />
                     {isInFeast ? 'У святковому меню' : 'У святкове меню'}
                   </button>
-                  <button type="button" onClick={sendToShopping} className="inline-flex w-full items-center justify-center gap-2 rounded-2xl border border-terracotta-200 bg-terracotta-50 px-4 py-2.5 text-center text-sm font-semibold text-terracotta-700 hover:bg-terracotta-100 sm:w-auto">
+                  <button type="button" onClick={sendToShopping} className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-2xl border border-terracotta-200 bg-terracotta-50 px-4 py-2.5 text-center text-sm font-semibold text-terracotta-700 hover:bg-terracotta-100 sm:w-auto">
                     <Icon name="ShoppingBag" className="h-4 w-4 text-terracotta-600" />
                     <span>Додати інгредієнти до списку покупок ({servings} порц.)</span>
                   </button>
@@ -1524,7 +1533,7 @@
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-5">
                 <div className="sm:col-span-2">
-                  <RecipeCover image={image} title={title || 'Прев’ю'} category={category} className="h-44 w-full rounded-2xl border border-linen-200" />
+                  <RecipeCover image={image} title={title || 'Прев’ю'} category={category} className="aspect-[16/10] w-full rounded-2xl border border-linen-200" />
                   {image && (
                     <div className="mt-2 flex items-center justify-between gap-2 text-xs">
                       <span className="truncate font-medium text-olive-700">
@@ -1745,18 +1754,18 @@
 
         return (
           <div className="fixed inset-0 z-50 flex items-end justify-center bg-espresso-900/50 backdrop-blur-sm sm:items-center sm:p-4" onClick={onClose}>
-            <div onClick={(e) => e.stopPropagation()} className="animate-fade-up w-full max-w-lg overflow-hidden rounded-t-3xl bg-linen-50 shadow-2xl sm:rounded-3xl">
-              <div className="flex items-center justify-between border-b border-linen-200 bg-white px-5 py-4 sm:px-6">
+            <div onClick={(e) => e.stopPropagation()} className="animate-fade-up flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl bg-linen-50 shadow-2xl sm:rounded-3xl">
+              <div className="flex shrink-0 items-center justify-between border-b border-linen-200 bg-white px-5 py-4 sm:px-6">
                 <div>
-                  <h2 className="font-serif text-xl font-bold">Налаштування та резервна копія</h2>
+                  <h2 className="font-serif text-lg font-bold sm:text-xl">Налаштування та резервна копія</h2>
                   <p className="text-xs text-espresso-600">Експорт, імпорт бази рецептів (JSON) та керування даними</p>
                 </div>
-                <button type="button" onClick={onClose} className="flex h-9 w-9 items-center justify-center rounded-xl border border-linen-200 text-espresso-700 hover:bg-linen-100">
-                  <Icon name="X" className="h-4 w-4" />
+                <button type="button" onClick={onClose} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-linen-200 text-espresso-700 hover:bg-linen-100">
+                  <Icon name="X" className="h-5 w-5" />
                 </button>
               </div>
 
-              <div className="space-y-5 p-5 sm:p-6">
+              <div className="pb-safe space-y-4 overflow-y-auto p-5 sm:space-y-5 sm:p-6">
                 <section className="rounded-3xl border border-linen-200 bg-white p-4 shadow-soft">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
@@ -1813,7 +1822,7 @@
                     <span className="inline-flex items-center gap-1.5 font-semibold text-espresso-800">
                       <Icon name="HardDrive" className="h-4 w-4 text-olive-600" /> Локальне сховище (localStorage)
                     </span>
-                    <span className="font-medium text-espresso-600">
+                    <span className="shrink-0 whitespace-nowrap font-medium text-espresso-600">
                       {recipesCount} {pluralize(recipesCount, ['рецепт', 'рецепти', 'рецептів'])} · ~{storageKb} КБ
                     </span>
                   </div>
@@ -2254,7 +2263,7 @@
         };
 
         return (
-          <div className="min-h-screen overflow-x-clip bg-linen-50 pb-28 text-espresso-900 md:pb-12">
+          <div className="pb-nav-safe min-h-screen w-full max-w-full overflow-x-hidden bg-linen-50 text-espresso-900">
             <Navigation
               activeTab={activeTab}
               onTabChange={(t) => { setSelectedId(null); if (t !== 'add') setEditingRecipe(null); setActiveTab(t); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
@@ -2265,7 +2274,7 @@
               onOpenSettings={() => setSettingsOpen(true)}
             />
 
-            <main className="mx-auto max-w-6xl px-4 pt-4 sm:px-6 sm:pt-8">
+            <main className="mx-auto w-full max-w-6xl overflow-x-hidden px-4 pt-4 sm:px-6 sm:pt-8">
               {selectedRecipe ? (
                 <RecipeDetailPage
                   recipe={selectedRecipe}
@@ -2318,11 +2327,11 @@
                             )}
                           </div>
                           <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
-                            <button type="button" onClick={() => setOnlyFav((v) => !v)} className={`inline-flex items-center justify-center gap-1.5 rounded-2xl border px-3.5 py-2.5 text-sm font-semibold shadow-soft ${onlyFav ? 'border-terracotta-500 bg-terracotta-500 text-white' : 'border-linen-200 bg-white text-espresso-700'}`}>
+                            <button type="button" onClick={() => setOnlyFav((v) => !v)} className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-2xl border px-3.5 py-2.5 text-sm font-semibold shadow-soft ${onlyFav ? 'border-terracotta-500 bg-terracotta-500 text-white' : 'border-linen-200 bg-white text-espresso-700'}`}>
                               <Icon name="Heart" className="h-4 w-4" fill={onlyFav ? 'currentColor' : 'none'} />
                               <span>Обрані</span>
                             </button>
-                            <select value={sortBy} onChange={(e) => setSortBy(e.target.value)} className="w-full rounded-2xl border border-linen-200 bg-white px-3.5 py-2.5 text-sm font-medium shadow-soft">
+                            <select value={sortBy} onChange={(e) => setSortBy(e.target.value)} className="min-h-[44px] w-full rounded-2xl border border-linen-200 bg-white px-3.5 py-2.5 text-sm font-medium shadow-soft">
                               <option value="newest">Новіші</option>
                               <option value="fastest">Швидші</option>
                               <option value="title">За назвою</option>
@@ -2336,7 +2345,7 @@
                           const cnt = categoryCounts[cat.id] || 0;
                           const sel = category === cat.id;
                           return (
-                            <button key={cat.id} type="button" onClick={() => setCategory(cat.id)} className={`inline-flex shrink-0 items-center gap-2 rounded-full border px-4 py-2 text-xs font-semibold sm:text-sm ${sel ? 'border-espresso-900 bg-espresso-900 text-white shadow-soft' : 'border-linen-200 bg-white text-espresso-700 hover:bg-linen-100'}`}>
+                            <button key={cat.id} type="button" onClick={() => setCategory(cat.id)} className={`inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-full border px-4 py-2 text-xs font-semibold sm:text-sm ${sel ? 'border-espresso-900 bg-espresso-900 text-white shadow-soft' : 'border-linen-200 bg-white text-espresso-700 hover:bg-linen-100'}`}>
                               <span>{cat.label}</span>
                               <span className={`rounded-full px-1.5 py-0.5 text-[11px] ${sel ? 'bg-white/20 text-white' : 'bg-linen-100 text-espresso-600'}`}>{cnt}</span>
                             </button>

@@ -56,13 +56,23 @@
   animation: fadeSlideUp 0.28s ease-out forwards;
 }
 
-/* Безпечні відступи для смартфонів із вирізом (notch) та нижньою панеллю жестів */
+/* Безпечні відступи для смартфонів із вирізом (notch), статус-баром та нижньою панеллю Android */
 .pt-safe {
   padding-top: env(safe-area-inset-top, 0px);
 }
 
 .pb-safe {
   padding-bottom: max(0.5rem, env(safe-area-inset-bottom, 0px));
+}
+
+.pb-nav-safe {
+  padding-bottom: calc(6.5rem + env(safe-area-inset-bottom, 0px));
+}
+
+@media (min-width: 768px) {
+  .pb-nav-safe {
+    padding-bottom: 3rem;
+  }
 }
 
 /* ================= ТЕПЛА ТЕМНА ТЕМА («ЗАСТІЛЛЯ») ================= */
