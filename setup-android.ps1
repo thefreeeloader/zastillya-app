@@ -9,23 +9,20 @@ if (-not (Get-Command node -ErrorAction SilentlyContinue) -or -not (Get-Command 
     exit 1
 }
 
-Write-Host "`n1/5. Встановлення залежностей (React, Tailwind, Lucide, Capacitor, @capacitor/assets)..." -ForegroundColor Green
+Write-Host "`n1/4. Встановлення залежностей (React, Tailwind, Lucide, Capacitor)..." -ForegroundColor Green
 npm install
 
-Write-Host "`n2/5. Збірка вебдодатка (Vite -> dist/)..." -ForegroundColor Green
+Write-Host "`n2/4. Збірка вебдодатка (Vite -> dist/)..." -ForegroundColor Green
 npm run build
 
 if (-not (Test-Path ".\android")) {
-    Write-Host "`n3/5. Додавання платформи Android (com.zastillya.app)..." -ForegroundColor Green
+    Write-Host "`n3/4. Додавання платформи Android (com.zastillya.app)..." -ForegroundColor Green
     npx cap add android
 } else {
-    Write-Host "`n3/5. Папка android/ вже існує — пропускаємо cap add android." -ForegroundColor Cyan
+    Write-Host "`n3/4. Папка android/ вже існує — пропускаємо cap add android." -ForegroundColor Cyan
 }
 
-Write-Host "`n4/5. Генерація іконки додатка для меню Android (ковпак шеф-кухаря)..." -ForegroundColor Green
-npx @capacitor/assets generate --android --iconBackgroundColor '#CC5538' --iconBackgroundColorDark '#161210'
-
-Write-Host "`n5/5. Синхронізація веб-білду з Android-проєктом..." -ForegroundColor Green
+Write-Host "`n4/4. Синхронізація веб-білду з Android-проєктом..." -ForegroundColor Green
 npx cap sync android
 
 Write-Host "`nГотово! Наступні кроки для отримання APK:" -ForegroundColor Yellow

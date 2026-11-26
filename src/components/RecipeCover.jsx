@@ -6,7 +6,6 @@ import {
   Salad,
   CakeSlice,
   Sparkles,
-  ChefHat,
 } from 'lucide-react';
 import { CATEGORY_THEMES } from '../data/initialRecipes';
 
@@ -29,7 +28,7 @@ export default function RecipeCover({ image, title, category, className = 'h-48'
   const theme = CATEGORY_THEMES[category] || {
     gradient: 'from-terracotta-500 via-terracotta-600 to-espresso-800',
   };
-  const Icon = CATEGORY_ICONS[category] || ChefHat;
+  const Icon = CATEGORY_ICONS[category] || Utensils;
 
   if (image && !imgError) {
     return (

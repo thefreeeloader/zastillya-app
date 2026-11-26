@@ -6,7 +6,7 @@
 - **React 18** + **Vite**
 - **Tailwind CSS** (світла й темна тепла палітра: льон, теракота, оливковий, еспресо)
 - **Lucide React** (іконки)
-- **Capacitor 6** (`@capacitor/core`, `@capacitor/cli`, `@capacitor/android`, `@capacitor/assets`) — назва: `Шеф-повар Aleks`, ID: `com.zastillya.app`, іконка меню телефона: `assets/icon-only.png` (професійний ковпак шеф-кухаря)
+- **Capacitor 6** (`@capacitor/core`, `@capacitor/cli`, `@capacitor/android`) — назва: `Шеф-повар Aleks`, ID: `com.zastillya.app`
 - **localStorage** (автоматичне збереження всіх рецептів, фото Base64, обраної теми, святкового меню та списку покупок)
 
 ## Як запустити вебверсію

@@ -6,8 +6,6 @@
     <meta name="theme-color" content="#CC5538" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Шеф-повар Aleks" />
-    <link rel="icon" type="image/png" href="./public/app-icon.png" />
-    <link rel="apple-touch-icon" href="./public/app-icon.png" />
     <title>Шеф-повар Aleks — Книга домашніх рецептів</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -802,7 +800,7 @@
         useEffect(() => setErr(false), [image]);
         const theme = CATEGORY_THEMES[category] || {
           gradient: 'from-terracotta-500 via-terracotta-600 to-espresso-800',
-          icon: 'ChefHat',
+          icon: 'Utensils',
         };
         if (image && !err) {
           return (
@@ -848,14 +846,9 @@
           <>
             <header className="pt-safe sticky top-0 z-30 border-b border-linen-200/90 bg-linen-50/95 backdrop-blur-md">
               <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6 sm:py-3">
-                <button type="button" onClick={() => onTabChange('recipes')} className="flex items-center gap-2.5 text-left">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-terracotta-500 text-white shadow-soft">
-                    <img src="./public/app-icon.png" alt="Шеф-повар Aleks" className="h-full w-full object-cover" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
-                  </div>
-                  <div>
-                    <span className="block font-serif text-lg font-bold leading-tight text-espresso-900 sm:text-xl">Шеф-повар Aleks</span>
-                    <span className="hidden text-[11px] font-medium text-espresso-600 sm:block">Книга домашніх рецептів</span>
-                  </div>
+                <button type="button" onClick={() => onTabChange('recipes')} className="text-left transition-opacity hover:opacity-90">
+                  <span className="block font-serif text-lg font-bold leading-tight text-espresso-900 sm:text-xl">Шеф-повар Aleks</span>
+                  <span className="hidden text-[11px] font-medium text-espresso-600 sm:block">Книга домашніх рецептів</span>
                 </button>
 
                 <nav className="hidden items-center gap-1 rounded-2xl border border-linen-200 bg-white/90 p-1 shadow-soft md:flex">
@@ -1260,7 +1253,7 @@
                   )}
 
                   <div className="flex items-center gap-3 rounded-2xl border border-linen-200 bg-linen-50/70 p-4">
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-olive-50 text-olive-600"><Icon name="ChefHat" className="h-5 w-5" /></div>
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-olive-50 text-olive-600"><Icon name="Award" className="h-5 w-5" /></div>
                     <div>
                       <p className="text-[11px] font-semibold uppercase text-espresso-600">Складність</p>
                       <p className="text-base font-bold">{recipe.difficulty}</p>

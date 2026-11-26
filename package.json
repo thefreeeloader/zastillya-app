@@ -9,7 +9,6 @@
     "build": "vite build",
     "preview": "vite preview",
     "cap:add:android": "npx cap add android",
-    "cap:assets": "npx @capacitor/assets generate --android --iconBackgroundColor '#CC5538' --iconBackgroundColorDark '#161210'",
     "cap:sync": "npm run build && npx cap sync android",
     "cap:open": "npx cap open android"
   },
@@ -21,7 +20,6 @@
     "react-dom": "^18.3.1"
   },
   "devDependencies": {
-    "@capacitor/assets": "^3.0.5",
     "@capacitor/cli": "^6.2.0",
     "@vitejs/plugin-react": "^4.3.3",
     "autoprefixer": "^10.4.20",

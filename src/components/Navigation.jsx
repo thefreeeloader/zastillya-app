@@ -1,6 +1,5 @@
 import React from 'react';
 import {
-  ChefHat,
   BookOpen,
   Plus,
   ShoppingBag,
@@ -50,31 +49,18 @@ export default function Navigation({
       {/* Верхня навігаційна панель (Десктоп + компактна шапка на мобільних) */}
       <header className="pt-safe sticky top-0 z-30 border-b border-linen-200/90 bg-linen-50/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6 sm:py-3">
-          {/* Логотип */}
+          {/* Назва додатка */}
           <button
             type="button"
             onClick={() => onTabChange('recipes')}
-            className="flex items-center gap-2.5 text-left transition-opacity hover:opacity-90"
+            className="text-left transition-opacity hover:opacity-90"
           >
-            <div className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-terracotta-500 text-white shadow-soft">
-              <img
-                src="./app-icon.png"
-                alt="Шеф-повар Aleks"
-                onError={(e) => {
-                  e.currentTarget.style.display = 'none';
-                }}
-                className="h-full w-full object-cover"
-              />
-              <ChefHat className="pointer-events-none absolute h-5 w-5 -z-10" />
-            </div>
-            <div>
-              <span className="block font-serif text-lg font-bold leading-tight tracking-tight text-espresso-900 sm:text-xl">
-                Шеф-повар Aleks
-              </span>
-              <span className="hidden text-[11px] font-medium text-espresso-600 sm:block">
-                Книга домашніх рецептів
-              </span>
-            </div>
+            <span className="block font-serif text-lg font-bold leading-tight tracking-tight text-espresso-900 sm:text-xl">
+              Шеф-повар Aleks
+            </span>
+            <span className="hidden text-[11px] font-medium text-espresso-600 sm:block">
+              Книга домашніх рецептів
+            </span>
           </button>
 
           {/* Десктопне меню вкладок */}
