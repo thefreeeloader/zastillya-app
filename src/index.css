@@ -3,22 +3,35 @@
 @tailwind utilities;
 
 @layer base {
-  html,
-  body {
+  html {
     width: 100%;
-    max-width: 100%;
-    overflow-x: hidden;
+    height: 100%;
     scroll-behavior: smooth;
     -webkit-tap-highlight-color: transparent;
     -webkit-text-size-adjust: 100%;
   }
 
   body {
+    margin: 0;
+    width: 100%;
+    min-height: 100%;
+    overflow-x: clip;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
     background-color: #fdfbf7;
     color: #261e1a;
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
-    overscroll-behavior-y: none;
     transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  button,
+  a,
+  input,
+  select,
+  textarea,
+  label {
+    touch-action: manipulation;
   }
 
   /* Запобігання автоматичному масштабуванню екрана на мобільних при фокусі в полях вводу */

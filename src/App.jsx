@@ -383,7 +383,7 @@ export default function App() {
   };
 
   return (
-    <div className="pb-nav-safe min-h-screen w-full max-w-full overflow-x-hidden bg-linen-50 text-espresso-900">
+    <div className="pb-nav-safe min-h-screen w-full max-w-full overflow-x-clip bg-linen-50 text-espresso-900">
       {/* Навігація (Десктоп зверху + Мобільна знизу) */}
       <Navigation
         activeTab={activeTab}
@@ -396,7 +396,7 @@ export default function App() {
       />
 
       {/* Основна область контенту */}
-      <main className="mx-auto w-full max-w-6xl overflow-x-hidden px-4 pt-4 sm:px-6 sm:pt-8">
+      <main className="mx-auto w-full max-w-6xl px-4 pt-4 sm:px-6 sm:pt-8">
         {/* ДЕТАЛЬНА СТОРІНКА РЕЦЕПТА */}
         {selectedRecipe ? (
           <RecipeDetailPage
