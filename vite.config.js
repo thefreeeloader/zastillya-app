@@ -6,6 +6,10 @@ import autoprefixer from 'autoprefixer';
 export default defineConfig({
   base: './',
   plugins: [react()],
+  build: {
+    target: 'es2018',
+    cssTarget: 'chrome61',
+  },
   css: {
     postcss: {
       plugins: [tailwindcss(), autoprefixer()],

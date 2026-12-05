@@ -1,9 +1,9 @@
-# Скрипт ініціалізації Git-репозиторію, першого коміту та підключення до GitHub
+﻿# Скрипт ініціалізації Git-репозиторію, першого коміту та підключення до GitHub
 $ErrorActionPreference = "Stop"
 
 $repoUrl = "https://github.com/thefreeeloader/zastillya-app.git"
 
-Write-Host "=== Застілля · Підготовка та публікація на GitHub ===" -ForegroundColor Yellow
+Write-Host "=== Книга смаків · Підготовка та публікація на GitHub ===" -ForegroundColor Yellow
 
 if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
     Write-Host "Помилка: Git не знайдено у PATH." -ForegroundColor Red
@@ -32,7 +32,7 @@ if (-not $gitEmail) {
 
 # 3. Додавання файлів та перший коміт
 git add .
-git commit -m "Initial commit: Застілля — вебдодаток рецептів + Capacitor Android + GitHub Actions"
+git commit -m "Update: Книга смаків — вебдодаток рецептів + Capacitor Android + GitHub Actions"
 
 # 4. Підключення віддаленого репозиторію
 $existingOrigin = git remote get-url origin 2>$null

@@ -1,0 +1,16 @@
+# Залежності та збірка
+node_modules/
+dist/
+.vite/
+
+# Локальні файли Android / Gradle
+android/app/build/
+android/build/
+android/.gradle/
+android/local.properties
+*.iml
+.idea/
+
+# Системні файли
+.DS_Store
+Thumbs.db
