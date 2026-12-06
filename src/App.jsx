@@ -25,6 +25,7 @@ import {
 } from './data/initialRecipes';
 import { useLocalStorage } from './hooks/useLocalStorage';
 import { buildUnifiedShoppingList } from './utils/formatters';
+import { GEMINI_KEY_STORAGE } from './utils/recipeImporter';
 import {
   t,
   translateCategory,
@@ -56,7 +57,7 @@ export default function App() {
   const [theme, setTheme] = useLocalStorage('zastillia_theme_v1', 'light');
   const [lang, setLang] = useLocalStorage('zastillia_lang_v1', 'uk');
   const [geminiApiKey, setGeminiApiKey] = useLocalStorage(
-    'zastillia_gemini_key_v1',
+    GEMINI_KEY_STORAGE,
     ''
   );
   const tr = t(lang);
@@ -790,11 +791,15 @@ export default function App() {
             );
           }}
           geminiApiKey={geminiApiKey}
-          onSetGeminiApiKey={(nextKey) => {
-            setGeminiApiKey(nextKey);
-            notify(
-              nextKey ? tr.geminiSavedToast : tr.geminiClearedToast
-            );
+          onSaveGeminiApiKey={(nextKey) => {
+            const clean = String(nextKey || '').trim();
+            if (!clean) return;
+            setGeminiApiKey(clean);
+            notify(tr.geminiSavedToast);
+          }}
+          onDeleteGeminiApiKey={() => {
+            setGeminiApiKey('');
+            notify(tr.geminiClearedToast);
           }}
           onClose={() => setSettingsOpen(false)}
           onExport={handleExport}

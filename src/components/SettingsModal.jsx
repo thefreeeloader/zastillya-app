@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   X,
   Download,
@@ -15,6 +15,8 @@ import {
   EyeOff,
   ExternalLink,
   Sparkles,
+  Trash2,
+  AlertCircle,
 } from 'lucide-react';
 import { getLocalStorageUsageKb } from '../utils/formatters';
 import { t, formatRecipesCountLocale } from '../utils/i18n';
@@ -26,6 +28,8 @@ export default function SettingsModal({
   lang = 'uk',
   onSetLang,
   geminiApiKey = '',
+  onSaveGeminiApiKey,
+  onDeleteGeminiApiKey,
   onSetGeminiApiKey,
   onClose,
   onExport,
@@ -36,20 +40,55 @@ export default function SettingsModal({
   const [importMode, setImportMode] = useState('merge'); // 'merge' | 'replace'
   const [confirmReset, setConfirmReset] = useState(false);
   const [keyDraft, setKeyDraft] = useState(geminiApiKey || '');
+  const [keyError, setKeyError] = useState('');
   const [showKey, setShowKey] = useState(false);
   const fileInputRef = useRef(null);
+  const keyInputRef = useRef(null);
+
+  useEffect(() => {
+    setKeyDraft(geminiApiKey || '');
+    setKeyError('');
+  }, [geminiApiKey]);
 
   const hasSavedKey = Boolean((geminiApiKey || '').trim());
 
-  const handleSaveGeminiKey = (e) => {
-    e.preventDefault();
-    if (!onSetGeminiApiKey) return;
-    onSetGeminiApiKey(keyDraft.trim());
+  const handlePasteGeminiKey = (e) => {
+    const pasted = e.clipboardData?.getData('text');
+    if (typeof pasted === 'string' && pasted.length > 0) {
+      e.preventDefault();
+      const cleaned = pasted.replace(/\s+/g, '');
+      setKeyDraft(cleaned);
+      setKeyError('');
+    }
   };
 
-  const handleClearGeminiKey = () => {
+  const handleSaveGeminiKey = (e) => {
+    e.preventDefault();
+    const raw = keyDraft || keyInputRef.current?.value || '';
+    const cleaned = raw.replace(/\s+/g, '').trim();
+    // Порожнє поле ніколи не очищає збережений ключ мовчки
+    if (!cleaned) {
+      setKeyError(tr.geminiEmptyError);
+      keyInputRef.current?.focus();
+      return;
+    }
+    setKeyDraft(cleaned);
+    setKeyError('');
+    if (onSaveGeminiApiKey) {
+      onSaveGeminiApiKey(cleaned);
+    } else if (onSetGeminiApiKey) {
+      onSetGeminiApiKey(cleaned);
+    }
+  };
+
+  const handleDeleteGeminiKey = () => {
     setKeyDraft('');
-    if (onSetGeminiApiKey) onSetGeminiApiKey('');
+    setKeyError('');
+    if (onDeleteGeminiApiKey) {
+      onDeleteGeminiApiKey();
+    } else if (onSetGeminiApiKey) {
+      onSetGeminiApiKey('');
+    }
   };
 
   const storageKb = getLocalStorageUsageKb();
@@ -197,15 +236,22 @@ export default function SettingsModal({
               </span>
             </div>
 
-            <form onSubmit={handleSaveGeminiKey} className="space-y-2.5">
+            <form onSubmit={handleSaveGeminiKey} noValidate className="space-y-2.5">
               <div className="flex items-center gap-2">
                 <div className="relative flex-1">
                   <input
+                    ref={keyInputRef}
                     type={showKey ? 'text' : 'password'}
                     value={keyDraft}
-                    onChange={(e) => setKeyDraft(e.target.value)}
+                    onChange={(e) => {
+                      setKeyDraft(e.target.value);
+                      if (keyError) setKeyError('');
+                    }}
+                    onPaste={handlePasteGeminiKey}
                     placeholder={tr.geminiKeyPlaceholder}
                     autoComplete="off"
+                    autoCorrect="off"
+                    autoCapitalize="off"
                     spellCheck={false}
                     className="min-h-[44px] w-full rounded-xl border border-linen-200 bg-linen-50/70 py-2.5 pl-3.5 pr-11 text-sm text-espresso-900 placeholder:text-espresso-600/50 focus:border-terracotta-400 focus:bg-white focus:outline-none"
                   />
@@ -232,6 +278,16 @@ export default function SettingsModal({
                 </div>
               </div>
 
+              {keyError && (
+                <p
+                  role="alert"
+                  className="flex items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-900"
+                >
+                  <AlertCircle className="h-3.5 w-3.5 shrink-0 text-[#D97706]" />
+                  <span>{keyError}</span>
+                </p>
+              )}
+
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="submit"
@@ -240,13 +296,14 @@ export default function SettingsModal({
                   <Check className="h-4 w-4 shrink-0" />
                   <span>{tr.geminiSaveKey}</span>
                 </button>
-                {(hasSavedKey || keyDraft) && (
+                {hasSavedKey && (
                   <button
                     type="button"
-                    onClick={handleClearGeminiKey}
-                    className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-linen-200 bg-white px-3.5 py-2 text-xs font-semibold text-espresso-700 hover:bg-linen-100"
+                    onClick={handleDeleteGeminiKey}
+                    className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-700 transition-colors hover:bg-rose-100"
                   >
-                    {tr.geminiClearKey}
+                    <Trash2 className="h-3.5 w-3.5 shrink-0" />
+                    <span>{tr.geminiClearKey}</span>
                   </button>
                 )}
               </div>
