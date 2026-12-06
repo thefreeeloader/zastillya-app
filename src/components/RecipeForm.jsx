@@ -18,6 +18,12 @@ import {
 import RecipeCover from './RecipeCover';
 import { CATEGORIES, DIFFICULTIES, UNITS } from '../data/initialRecipes';
 import { compressImageFile, estimateBase64Kb } from '../utils/formatters';
+import {
+  t,
+  translateCategory,
+  translateDifficulty,
+  translateUnit,
+} from '../utils/i18n';
 
 const createEmptyIngredient = () => ({
   id: `ing-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
@@ -32,57 +38,66 @@ const createEmptyStep = () => ({
   timerMinutes: 0,
 });
 
-export default function RecipeForm({ initialRecipe = null, onSave, onCancel }) {
+export default function RecipeForm({
+  initialRecipe = null,
+  prefillRecipe = null,
+  onOpenUrlImport,
+  onSave,
+  onCancel,
+  lang = 'uk',
+}) {
+  const tr = t(lang);
   const isEdit = Boolean(initialRecipe);
+  const seed = initialRecipe || prefillRecipe;
   const fileInputRef = useRef(null);
 
-  const [title, setTitle] = useState(initialRecipe?.title || '');
+  const [title, setTitle] = useState(seed?.title || '');
   const [category, setCategory] = useState(
-    initialRecipe?.category || 'Основні страви'
+    seed?.category || 'Основні страви'
   );
   const [description, setDescription] = useState(
-    initialRecipe?.description || ''
+    seed?.description || ''
   );
-  const [image, setImage] = useState(initialRecipe?.image || '');
+  const [image, setImage] = useState(seed?.image || '');
   const [photoMode, setPhotoMode] = useState(
-    initialRecipe?.image && !initialRecipe.image.startsWith('data:')
+    seed?.image && !seed.image.startsWith('data:')
       ? 'url'
       : 'upload'
   );
   const [isDraggingPhoto, setIsDraggingPhoto] = useState(false);
 
   const [cookTime, setCookTime] = useState(
-    initialRecipe?.cookTime ? String(initialRecipe.cookTime) : '40'
+    seed?.cookTime ? String(seed.cookTime) : '40'
   );
   const [servings, setServings] = useState(
-    initialRecipe?.servings ? String(initialRecipe.servings) : '4'
+    seed?.servings ? String(seed.servings) : '4'
   );
   const [calories, setCalories] = useState(
-    initialRecipe?.calories ? String(initialRecipe.calories) : ''
+    seed?.calories ? String(seed.calories) : ''
   );
   const [difficulty, setDifficulty] = useState(
-    initialRecipe?.difficulty || 'Легко'
+    seed?.difficulty || 'Легко'
   );
   const [isFestive, setIsFestive] = useState(
     Boolean(
-      initialRecipe?.isFestive || initialRecipe?.category === 'Святковий стіл'
+      seed?.isFestive || seed?.category === 'Святковий стіл'
     )
   );
   const [tagsText, setTagsText] = useState(
-    initialRecipe?.tags?.join(', ') || ''
+    seed?.tags?.join(', ') || ''
   );
-  const [notes, setNotes] = useState(initialRecipe?.notes || '');
+  const [notes, setNotes] = useState(seed?.notes || '');
   const [ingredients, setIngredients] = useState(
-    initialRecipe?.ingredients?.length
-      ? initialRecipe.ingredients.map((i) => ({
+    seed?.ingredients?.length
+      ? seed.ingredients.map((i) => ({
           ...i,
           unit: i.unit === 'шт' ? 'шт.' : i.unit || 'г',
         }))
       : [createEmptyIngredient(), createEmptyIngredient()]
   );
   const [steps, setSteps] = useState(
-    initialRecipe?.steps?.length
-      ? initialRecipe.steps.map((s) => ({ ...s }))
+    seed?.steps?.length
+      ? seed.steps.map((s) => ({ ...s }))
       : [createEmptyStep()]
   );
   const [draggedStepIndex, setDraggedStepIndex] = useState(null);
@@ -181,7 +196,9 @@ export default function RecipeForm({ initialRecipe = null, onSave, onCancel }) {
     e.preventDefault();
     const trimmedTitle = title.trim();
     if (!trimmedTitle) {
-      setError('Вкажіть назву страви.');
+      setError(
+        lang === 'en' ? 'Please enter a dish name.' : 'Вкажіть назву страви.'
+      );
       return;
     }
 
@@ -195,7 +212,11 @@ export default function RecipeForm({ initialRecipe = null, onSave, onCancel }) {
       .filter((i) => i.name.length > 0);
 
     if (validIngredients.length === 0) {
-      setError('Додайте щонайменше один інгредієнт.');
+      setError(
+        lang === 'en'
+          ? 'Please add at least one ingredient.'
+          : 'Додайте щонайменше один інгредієнт.'
+      );
       return;
     }
 
@@ -208,7 +229,11 @@ export default function RecipeForm({ initialRecipe = null, onSave, onCancel }) {
       .filter((s) => s.text.length > 0);
 
     if (validSteps.length === 0) {
-      setError('Опишіть хоча б один крок приготування.');
+      setError(
+        lang === 'en'
+          ? 'Please describe at least one cooking step.'
+          : 'Опишіть хоча б один крок приготування.'
+      );
       return;
     }
 
@@ -243,20 +268,37 @@ export default function RecipeForm({ initialRecipe = null, onSave, onCancel }) {
     onSave(recipePayload);
   };
 
+  const handleFieldFocus = (e) => {
+    const el = e.target;
+    if (
+      el &&
+      (el.tagName === 'INPUT' ||
+        el.tagName === 'TEXTAREA' ||
+        el.tagName === 'SELECT')
+    ) {
+      setTimeout(() => {
+        try {
+          el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        } catch {
+          el.scrollIntoView();
+        }
+      }, 280);
+    }
+  };
+
   return (
     <form
       onSubmit={handleSubmit}
-      className="animate-fade-up mx-auto w-full max-w-3xl space-y-6 pb-8"
+      onFocus={handleFieldFocus}
+      className="animate-fade-up mx-auto w-full max-w-3xl space-y-6 pb-24"
     >
       {/* Заголовок форми */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <h1 className="font-serif text-2xl font-bold text-espresso-900 sm:text-3xl">
-            {isEdit ? 'Редагувати рецепт' : 'Додати новий рецепт'}
+            {isEdit ? tr.editRecipeTitle : tr.newRecipeTitle}
           </h1>
-          <p className="mt-1 text-sm text-espresso-600">
-            Усі зміни та завантажені фото автоматично зберігаються у браузері
-          </p>
+          <p className="mt-1 text-sm text-espresso-600">{tr.formSubtitle}</p>
         </div>
         <button
           type="button"
@@ -264,9 +306,34 @@ export default function RecipeForm({ initialRecipe = null, onSave, onCancel }) {
           className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-linen-200 bg-white px-4 py-2 text-sm font-medium text-espresso-700 hover:bg-linen-100"
         >
           <X className="h-4 w-4 shrink-0" />
-          <span>Скасувати</span>
+          <span>{tr.cancel}</span>
         </button>
       </div>
+
+      {/* Банер швидкого імпорту за посиланням (YouTube / TikTok / Instagram / сайт) */}
+      {!isEdit && onOpenUrlImport && (
+        <div className="flex flex-col justify-between gap-3 rounded-3xl border border-olive-200 bg-olive-50/70 p-4 sm:flex-row sm:items-center sm:p-5">
+          <div className="flex items-start gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-olive-600 text-white">
+              <Sparkles className="h-5 w-5 shrink-0" />
+            </div>
+            <div>
+              <p className="text-sm font-bold text-espresso-900">
+                {tr.autoFillTitle}
+              </p>
+              <p className="text-xs text-espresso-600">{tr.autoFillSub}</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onOpenUrlImport}
+            className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-2xl bg-olive-600 px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-olive-700"
+          >
+            <Link2 className="h-4 w-4 shrink-0" />
+            <span>{tr.importUrlBtn}</span>
+          </button>
+        </div>
+      )}
 
       {error && (
         <div className="flex items-center gap-2.5 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-800">
@@ -278,7 +345,7 @@ export default function RecipeForm({ initialRecipe = null, onSave, onCancel }) {
       {/* Блок 1: Основні дані та фото страви */}
       <section className="space-y-5 rounded-3xl border border-linen-200 bg-white p-5 shadow-soft sm:p-6">
         <h2 className="font-serif text-lg font-bold text-espresso-900">
-          Основна інформація
+          {tr.basicInfo}
         </h2>
 
         {/* Фото страви: Завантаження (стиснутий Base64) АБО URL */}
@@ -286,7 +353,7 @@ export default function RecipeForm({ initialRecipe = null, onSave, onCancel }) {
           <div className="sm:col-span-2">
             <RecipeCover
               image={image}
-              title={title || 'Попередній перегляд'}
+              title={title || (lang === 'en' ? 'Preview' : 'Попередній перегляд')}
               category={category}
               className="aspect-[16/10] w-full rounded-2xl border border-linen-200"
             />
@@ -294,15 +361,15 @@ export default function RecipeForm({ initialRecipe = null, onSave, onCancel }) {
               <div className="mt-2 flex items-center justify-between gap-2 text-xs">
                 <span className="truncate font-medium text-olive-700">
                   {base64SizeKb > 0
-                    ? `Стиснуто (Base64): ~${base64SizeKb} КБ`
-                    : 'Фото за посиланням'}
+                    ? tr.compressedBadge(base64SizeKb)
+                    : tr.photoByUrlBadge}
                 </span>
                 <button
                   type="button"
                   onClick={() => setImage('')}
                   className="shrink-0 font-semibold text-rose-700 hover:underline"
                 >
-                  Прибрати
+                  {tr.removePhoto}
                 </button>
               </div>
             )}
@@ -321,7 +388,7 @@ export default function RecipeForm({ initialRecipe = null, onSave, onCancel }) {
                 }`}
               >
                 <Upload className="h-3.5 w-3.5 text-terracotta-500" />
-                З пристрою
+                {tr.fromDevice}
               </button>
               <button
                 type="button"
@@ -333,7 +400,7 @@ export default function RecipeForm({ initialRecipe = null, onSave, onCancel }) {
                 }`}
               >
                 <Link2 className="h-3.5 w-3.5 text-olive-600" />
-                Посилання (URL)
+                {tr.fromUrl}
               </button>
             </div>
 
@@ -363,18 +430,16 @@ export default function RecipeForm({ initialRecipe = null, onSave, onCancel }) {
                   <ImageIcon className="h-5 w-5" />
                 </div>
                 <p className="mt-2 text-xs font-semibold text-espresso-900">
-                  {uploadingPhoto
-                    ? 'Стиснення фото...'
-                    : 'Натисніть або перетягніть фото сюди'}
+                  {uploadingPhoto ? tr.photoCompressing : tr.photoDrop}
                 </p>
                 <p className="mt-0.5 text-[11px] text-espresso-600">
-                  Автоматично стискається у Base64 (~60–140 КБ) для localStorage
+                  {tr.photoHint}
                 </p>
               </div>
             ) : (
               <div className="flex flex-1 flex-col justify-center gap-2">
                 <label className="text-xs font-semibold uppercase tracking-wide text-espresso-600">
-                  Посилання на фото (URL)
+                  {tr.photoUrlLabel}
                 </label>
                 <div className="relative">
                   <Link2 className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-espresso-600/60" />
@@ -387,8 +452,9 @@ export default function RecipeForm({ initialRecipe = null, onSave, onCancel }) {
                   />
                 </div>
                 <p className="text-[11px] text-espresso-600">
-                  Вставте пряме посилання на зображення або перемкніться на
-                  завантаження з пристрою.
+                  {lang === 'en'
+                    ? 'Paste a direct image link or switch to device upload.'
+                    : 'Вставте пряме посилання на зображення або перемкніться на завантаження з пристрою.'}
                 </p>
               </div>
             )}
@@ -397,15 +463,16 @@ export default function RecipeForm({ initialRecipe = null, onSave, onCancel }) {
 
         {/* Назва страви */}
         <div>
-          <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-espresso-600">
-            Назва страви *
+          <label htmlFor="recipe-title" className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-espresso-600">
+            {tr.dishNameLabel}
           </label>
           <input
+            id="recipe-title"
             type="text"
             required
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="Наприклад: Вареники з вишнями на парі"
+            placeholder={tr.dishNamePlaceholder}
             className="w-full rounded-xl border border-linen-200 bg-linen-50/70 px-3.5 py-2.5 text-sm text-espresso-900 placeholder:text-espresso-600/50 focus:border-terracotta-400 focus:bg-white focus:outline-none"
           />
         </div>
@@ -413,27 +480,29 @@ export default function RecipeForm({ initialRecipe = null, onSave, onCancel }) {
         {/* Категорія, час приготування, базова кількість порцій, складність */}
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
           <div>
-            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-espresso-600">
-              Категорія
+            <label htmlFor="recipe-category" className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-espresso-600">
+              {tr.categoryLabel}
             </label>
             <select
+              id="recipe-category"
               value={category}
               onChange={(e) => setCategory(e.target.value)}
               className="w-full rounded-xl border border-linen-200 bg-linen-50/70 px-3 py-2.5 text-sm text-espresso-900 focus:border-terracotta-400 focus:bg-white focus:outline-none"
             >
               {recipeCategories.map((c) => (
                 <option key={c.id} value={c.id}>
-                  {c.label}
+                  {translateCategory(c.id, lang)}
                 </option>
               ))}
             </select>
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-espresso-600">
-              Час приготування (хв)
+            <label htmlFor="recipe-cook-time" className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-espresso-600">
+              {tr.timeMinLabel}
             </label>
             <input
+              id="recipe-cook-time"
               type="number"
               min="1"
               max="1440"
@@ -445,10 +514,11 @@ export default function RecipeForm({ initialRecipe = null, onSave, onCancel }) {
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-espresso-600">
-              Базова кількість порцій
+            <label htmlFor="recipe-servings" className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-espresso-600">
+              {tr.baseServingsLabel}
             </label>
             <input
+              id="recipe-servings"
               type="number"
               min="1"
               max="50"
@@ -460,17 +530,18 @@ export default function RecipeForm({ initialRecipe = null, onSave, onCancel }) {
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-espresso-600">
-              Складність
+            <label htmlFor="recipe-difficulty" className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-espresso-600">
+              {tr.difficultyLabel}
             </label>
             <select
+              id="recipe-difficulty"
               value={difficulty}
               onChange={(e) => setDifficulty(e.target.value)}
               className="w-full rounded-xl border border-linen-200 bg-linen-50/70 px-3 py-2.5 text-sm text-espresso-900 focus:border-terracotta-400 focus:bg-white focus:outline-none"
             >
               {DIFFICULTIES.map((d) => (
                 <option key={d} value={d}>
-                  {d}
+                  {translateDifficulty(d, lang)}
                 </option>
               ))}
             </select>
@@ -481,7 +552,7 @@ export default function RecipeForm({ initialRecipe = null, onSave, onCancel }) {
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
           <div>
             <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-espresso-600">
-              Калорійність (ккал / порція, необов’язково)
+              {tr.caloriesOptLabel}
             </label>
             <input
               type="number"
@@ -489,7 +560,7 @@ export default function RecipeForm({ initialRecipe = null, onSave, onCancel }) {
               max="5000"
               value={calories}
               onChange={(e) => setCalories(e.target.value)}
-              placeholder="Наприклад: 320"
+              placeholder={lang === 'en' ? 'e.g. 320' : 'Наприклад: 320'}
               className="w-full rounded-xl border border-linen-200 bg-linen-50/70 px-3.5 py-2.5 text-sm text-espresso-900 placeholder:text-espresso-600/50 focus:border-terracotta-400 focus:bg-white focus:outline-none"
             />
           </div>
@@ -503,7 +574,7 @@ export default function RecipeForm({ initialRecipe = null, onSave, onCancel }) {
                 className="h-4 w-4 rounded accent-olive-600"
               />
               <Sparkles className="h-4 w-4 text-olive-600" />
-              <span>Показувати у фільтрі «Святковий стіл»</span>
+              <span>{tr.showInFestive}</span>
             </label>
           </div>
         </div>
@@ -511,13 +582,13 @@ export default function RecipeForm({ initialRecipe = null, onSave, onCancel }) {
         {/* Короткий опис */}
         <div>
           <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-espresso-600">
-            Короткий опис страви
+            {tr.shortDescLabel}
           </label>
           <textarea
             rows={2}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            placeholder="Кілька теплих слів про смак або походження рецепта..."
+            placeholder={tr.shortDescPlaceholder}
             className="w-full rounded-xl border border-linen-200 bg-linen-50/70 px-3.5 py-2.5 text-sm text-espresso-900 placeholder:text-espresso-600/50 focus:border-terracotta-400 focus:bg-white focus:outline-none"
           />
         </div>
@@ -528,12 +599,9 @@ export default function RecipeForm({ initialRecipe = null, onSave, onCancel }) {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="font-serif text-lg font-bold text-espresso-900">
-              Інгредієнти *
+              {tr.ingredients} *
             </h2>
-            <p className="text-xs text-espresso-600">
-              Вкажіть числову кількість, щоб працював автоматичний перерахунок
-              порцій
-            </p>
+            <p className="text-xs text-espresso-600">{tr.ingredientsHint}</p>
           </div>
           <button
             type="button"
@@ -543,16 +611,16 @@ export default function RecipeForm({ initialRecipe = null, onSave, onCancel }) {
             className="inline-flex items-center gap-1.5 rounded-xl bg-olive-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-olive-700"
           >
             <Plus className="h-3.5 w-3.5" />
-            Додати інгредієнт
+            {tr.addIngredient}
           </button>
         </div>
 
         {/* Підписи колонок на десктопі */}
         <div className="hidden grid-cols-12 gap-2 px-2.5 text-[11px] font-semibold uppercase tracking-wide text-espresso-600 sm:grid">
-          <span className="col-span-5">Назва продукту</span>
-          <span className="col-span-2">Кількість</span>
-          <span className="col-span-3">Одиниця виміру</span>
-          <span className="col-span-2 text-right">Дії</span>
+          <span className="col-span-5">{tr.productName}</span>
+          <span className="col-span-2">{tr.quantity}</span>
+          <span className="col-span-3">{tr.unit}</span>
+          <span className="col-span-2 text-right">{tr.actions}</span>
         </div>
 
         <div className="space-y-2.5">
@@ -574,23 +642,22 @@ export default function RecipeForm({ initialRecipe = null, onSave, onCancel }) {
                   onChange={(e) =>
                     updateIngredient(ing.id, 'name', e.target.value)
                   }
-                  placeholder="Назва продукту (напр. Борошно)"
+                  placeholder={tr.productName}
                   className="rounded-xl border border-linen-200 bg-white px-3 py-2 text-sm text-espresso-900 placeholder:text-espresso-600/50 focus:border-terracotta-400 focus:outline-none sm:col-span-5"
                 />
 
                 {/* 2. Кількість (число для перерахунку) + 3. Одиниця виміру */}
                 <div className="grid grid-cols-2 gap-2 sm:col-span-5 sm:grid-cols-5">
                   <input
-                    type="number"
-                    step="any"
-                    min="0"
+                    type="text"
+                    inputMode="decimal"
                     disabled={isToTaste}
                     value={isToTaste ? '' : ing.amount}
                     onChange={(e) =>
                       updateIngredient(ing.id, 'amount', e.target.value)
                     }
-                    placeholder={isToTaste ? '—' : 'Кількість'}
-                    aria-label="Кількість"
+                    placeholder={isToTaste ? '—' : tr.quantity}
+                    aria-label={tr.quantity}
                     className="rounded-xl border border-linen-200 bg-white px-2.5 py-2 text-sm text-espresso-900 placeholder:text-espresso-600/50 focus:border-terracotta-400 focus:outline-none disabled:bg-linen-100 disabled:text-espresso-600/40 sm:col-span-2"
                   />
                   <select
@@ -598,12 +665,12 @@ export default function RecipeForm({ initialRecipe = null, onSave, onCancel }) {
                     onChange={(e) =>
                       updateIngredient(ing.id, 'unit', e.target.value)
                     }
-                    aria-label="Одиниця виміру"
+                    aria-label={tr.unit}
                     className="rounded-xl border border-linen-200 bg-white px-2.5 py-2 text-sm text-espresso-900 focus:border-terracotta-400 focus:outline-none sm:col-span-3"
                   >
                     {unitOptions.map((u) => (
                       <option key={u} value={u}>
-                        {u}
+                        {translateUnit(u, lang)}
                       </option>
                     ))}
                   </select>
@@ -616,7 +683,8 @@ export default function RecipeForm({ initialRecipe = null, onSave, onCancel }) {
                     onClick={() => moveItem(setIngredients, index, -1)}
                     disabled={index === 0}
                     className="rounded-lg p-1.5 text-espresso-600 hover:bg-white disabled:opacity-30"
-                    title="Перемістити вгору"
+                    title={lang === 'en' ? 'Move up' : 'Перемістити вгору'}
+                    aria-label={lang === 'en' ? 'Move ingredient up' : 'Перемістити інгредієнт вгору'}
                   >
                     <ChevronUp className="h-4 w-4" />
                   </button>
@@ -625,7 +693,8 @@ export default function RecipeForm({ initialRecipe = null, onSave, onCancel }) {
                     onClick={() => moveItem(setIngredients, index, 1)}
                     disabled={index === ingredients.length - 1}
                     className="rounded-lg p-1.5 text-espresso-600 hover:bg-white disabled:opacity-30"
-                    title="Перемістити вниз"
+                    title={lang === 'en' ? 'Move down' : 'Перемістити вниз'}
+                    aria-label={lang === 'en' ? 'Move ingredient down' : 'Перемістити інгредієнт вниз'}
                   >
                     <ChevronDown className="h-4 w-4" />
                   </button>
@@ -634,7 +703,8 @@ export default function RecipeForm({ initialRecipe = null, onSave, onCancel }) {
                     onClick={() => removeIngredient(ing.id)}
                     disabled={ingredients.length === 1}
                     className="rounded-lg p-1.5 text-rose-600 hover:bg-rose-50 disabled:opacity-30"
-                    title="Видалити інгредієнт"
+                    title={lang === 'en' ? 'Remove ingredient' : 'Видалити інгредієнт'}
+                    aria-label={lang === 'en' ? 'Remove ingredient' : 'Видалити інгредієнт'}
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>
@@ -652,7 +722,7 @@ export default function RecipeForm({ initialRecipe = null, onSave, onCancel }) {
           className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-2xl border border-dashed border-olive-300 bg-olive-50/50 py-2.5 text-sm font-semibold text-olive-700 transition-colors hover:bg-olive-50"
         >
           <Plus className="h-4 w-4 shrink-0" />
-          <span>Додати інгредієнт</span>
+          <span>{tr.addIngredient}</span>
         </button>
       </section>
 
@@ -661,11 +731,9 @@ export default function RecipeForm({ initialRecipe = null, onSave, onCancel }) {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="font-serif text-lg font-bold text-espresso-900">
-              Кроки приготування *
+              {tr.stepsTitle} *
             </h2>
-            <p className="text-xs text-espresso-600">
-              Перетягуйте кроки або користуйтеся стрілками, щоб змінити порядок
-            </p>
+            <p className="text-xs text-espresso-600">{tr.stepsHint}</p>
           </div>
           <button
             type="button"
@@ -673,7 +741,7 @@ export default function RecipeForm({ initialRecipe = null, onSave, onCancel }) {
             className="inline-flex items-center gap-1.5 rounded-xl bg-terracotta-500 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-terracotta-600"
           >
             <Plus className="h-3.5 w-3.5" />
-            Додати крок
+            {tr.addStep}
           </button>
         </div>
 
@@ -704,14 +772,14 @@ export default function RecipeForm({ initialRecipe = null, onSave, onCancel }) {
                     <GripVertical className="h-4 w-4" />
                   </span>
                   <span className="inline-flex h-6 items-center rounded-full bg-terracotta-100 px-2.5 text-xs font-bold text-terracotta-700">
-                    Крок {index + 1}
+                    {tr.stepLabel(index + 1)}
                   </span>
                 </div>
 
                 <div className="flex items-center gap-1.5">
                   <label className="inline-flex items-center gap-1.5 text-xs text-espresso-600">
                     <Timer className="h-3.5 w-3.5 text-terracotta-500" />
-                    <span className="hidden sm:inline">Таймер (хв):</span>
+                    <span className="hidden sm:inline">{tr.timerMin}</span>
                     <input
                       type="number"
                       min="0"
@@ -729,7 +797,8 @@ export default function RecipeForm({ initialRecipe = null, onSave, onCancel }) {
                     type="button"
                     onClick={() => moveItem(setSteps, index, -1)}
                     disabled={index === 0}
-                    title="Перемістити крок вище"
+                    title={lang === 'en' ? 'Move step up' : 'Перемістити крок вище'}
+                    aria-label={lang === 'en' ? 'Move step up' : 'Перемістити крок вище'}
                     className="rounded-lg p-1.5 text-espresso-600 hover:bg-white disabled:opacity-30"
                   >
                     <ChevronUp className="h-4 w-4" />
@@ -738,7 +807,8 @@ export default function RecipeForm({ initialRecipe = null, onSave, onCancel }) {
                     type="button"
                     onClick={() => moveItem(setSteps, index, 1)}
                     disabled={index === steps.length - 1}
-                    title="Перемістити крок нижче"
+                    title={lang === 'en' ? 'Move step down' : 'Перемістити крок нижче'}
+                    aria-label={lang === 'en' ? 'Move step down' : 'Перемістити крок нижче'}
                     className="rounded-lg p-1.5 text-espresso-600 hover:bg-white disabled:opacity-30"
                   >
                     <ChevronDown className="h-4 w-4" />
@@ -747,7 +817,8 @@ export default function RecipeForm({ initialRecipe = null, onSave, onCancel }) {
                     type="button"
                     onClick={() => removeStep(step.id)}
                     disabled={steps.length === 1}
-                    title="Видалити крок"
+                    title={lang === 'en' ? 'Remove step' : 'Видалити крок'}
+                    aria-label={lang === 'en' ? 'Remove step' : 'Видалити крок'}
                     className="rounded-lg p-1.5 text-rose-600 hover:bg-rose-50 disabled:opacity-30"
                   >
                     <Trash2 className="h-4 w-4" />
@@ -759,7 +830,7 @@ export default function RecipeForm({ initialRecipe = null, onSave, onCancel }) {
                 rows={2}
                 value={step.text}
                 onChange={(e) => updateStep(step.id, 'text', e.target.value)}
-                placeholder="Опишіть цей етап приготування..."
+                placeholder={tr.stepPlaceholder}
                 className="w-full rounded-xl border border-linen-200 bg-white px-3 py-2 text-sm text-espresso-900 placeholder:text-espresso-600/50 focus:border-terracotta-400 focus:outline-none"
               />
             </div>
@@ -772,7 +843,7 @@ export default function RecipeForm({ initialRecipe = null, onSave, onCancel }) {
           className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-2xl border border-dashed border-terracotta-300 bg-terracotta-50/40 py-2.5 text-sm font-semibold text-terracotta-700 transition-colors hover:bg-terracotta-50"
         >
           <Plus className="h-4 w-4 shrink-0" />
-          <span>Додати крок</span>
+          <span>{tr.addStep}</span>
         </button>
       </section>
 
@@ -784,11 +855,9 @@ export default function RecipeForm({ initialRecipe = null, onSave, onCancel }) {
           </div>
           <div>
             <h2 className="font-serif text-lg font-bold text-espresso-900">
-              Власні нотатки та поради
+              {tr.notesTitle}
             </h2>
-            <p className="text-xs text-espresso-600">
-              Сімейні секрети, варіанти подачі або чим можна замінити продукти
-            </p>
+            <p className="text-xs text-espresso-600">{tr.notesSub}</p>
           </div>
         </div>
 
@@ -796,19 +865,19 @@ export default function RecipeForm({ initialRecipe = null, onSave, onCancel }) {
           rows={3}
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
-          placeholder="Наприклад: Якщо сир занадто вологий, відтисніть його через марлю. Найкраще смакує зі сметаною та медом..."
+          placeholder={tr.notesPlaceholder}
           className="w-full rounded-xl border border-linen-200 bg-white px-3.5 py-2.5 text-sm text-espresso-900 placeholder:text-espresso-600/50 focus:border-terracotta-400 focus:outline-none"
         />
 
         <div>
           <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-espresso-600">
-            Теги для зручного пошуку (через кому, необов’язково)
+            {tr.tagsLabel}
           </label>
           <input
             type="text"
             value={tagsText}
             onChange={(e) => setTagsText(e.target.value)}
-            placeholder="домашнє, святкове, швидко"
+            placeholder={lang === 'en' ? 'homemade, festive, quick' : 'домашнє, святкове, швидко'}
             className="w-full rounded-xl border border-linen-200 bg-white px-3.5 py-2.5 text-sm text-espresso-900 placeholder:text-espresso-600/50 focus:border-terracotta-400 focus:outline-none"
           />
         </div>
@@ -821,14 +890,14 @@ export default function RecipeForm({ initialRecipe = null, onSave, onCancel }) {
           onClick={onCancel}
           className="min-h-[44px] rounded-2xl border border-linen-200 bg-white px-5 py-3 text-sm font-semibold text-espresso-700 hover:bg-linen-100"
         >
-          Скасувати
+          {tr.cancel}
         </button>
         <button
           type="submit"
           className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-2xl bg-terracotta-500 px-6 py-3 text-sm font-semibold text-white shadow-soft transition-colors hover:bg-terracotta-600"
         >
           <Check className="h-4 w-4 shrink-0" />
-          <span>{isEdit ? 'Зберегти зміни' : 'Зберегти рецепт'}</span>
+          <span>{isEdit ? tr.saveChanges : tr.saveRecipe}</span>
         </button>
       </div>
     </form>

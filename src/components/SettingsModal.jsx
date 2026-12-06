@@ -9,21 +9,48 @@ import {
   Check,
   Sun,
   Moon,
+  Globe,
+  KeyRound,
+  Eye,
+  EyeOff,
+  ExternalLink,
+  Sparkles,
 } from 'lucide-react';
-import { getLocalStorageUsageKb, pluralize } from '../utils/formatters';
+import { getLocalStorageUsageKb } from '../utils/formatters';
+import { t, formatRecipesCountLocale } from '../utils/i18n';
 
 export default function SettingsModal({
   recipesCount,
   theme,
   onSetTheme,
+  lang = 'uk',
+  onSetLang,
+  geminiApiKey = '',
+  onSetGeminiApiKey,
   onClose,
   onExport,
   onImportFile,
   onResetDemo,
 }) {
+  const tr = t(lang);
   const [importMode, setImportMode] = useState('merge'); // 'merge' | 'replace'
   const [confirmReset, setConfirmReset] = useState(false);
+  const [keyDraft, setKeyDraft] = useState(geminiApiKey || '');
+  const [showKey, setShowKey] = useState(false);
   const fileInputRef = useRef(null);
+
+  const hasSavedKey = Boolean((geminiApiKey || '').trim());
+
+  const handleSaveGeminiKey = (e) => {
+    e.preventDefault();
+    if (!onSetGeminiApiKey) return;
+    onSetGeminiApiKey(keyDraft.trim());
+  };
+
+  const handleClearGeminiKey = () => {
+    setKeyDraft('');
+    if (onSetGeminiApiKey) onSetGeminiApiKey('');
+  };
 
   const storageKb = getLocalStorageUsageKb();
   const storagePct = Math.min(100, Math.round((storageKb / 5120) * 100));
@@ -45,19 +72,17 @@ export default function SettingsModal({
         className="animate-fade-up flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl bg-linen-50 shadow-2xl sm:rounded-3xl"
       >
         {/* Шапка */}
-        <div className="flex shrink-0 items-center justify-between border-b border-linen-200 bg-white px-5 py-4 sm:px-6">
-          <div>
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-linen-200 bg-white px-5 py-4 sm:px-6">
+          <div className="min-w-0">
             <h2 className="font-serif text-lg font-bold text-espresso-900 sm:text-xl">
-              Налаштування та резервна копія
+              {tr.settingsTitle}
             </h2>
-            <p className="text-xs text-espresso-600">
-              Експорт, імпорт бази рецептів (JSON) та керування даними
-            </p>
+            <p className="text-xs text-espresso-600">{tr.settingsSub}</p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Закрити налаштування"
+            aria-label={tr.close}
             className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-linen-200 text-espresso-700 hover:bg-linen-100"
           >
             <X className="h-5 w-5" />
@@ -65,44 +90,177 @@ export default function SettingsModal({
         </div>
 
         <div className="pb-safe space-y-4 overflow-y-auto p-5 sm:space-y-5 sm:p-6">
-          {/* Блок: Тема оформлення (Світла / Темна) */}
+          {/* Блок: Мова додатка (Українська / English) */}
           <section className="rounded-3xl border border-linen-200 bg-white p-4 shadow-soft">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h3 className="font-serif text-base font-bold text-espresso-900">
-                  Тема оформлення
-                </h3>
-                <p className="text-xs text-espresso-600">
-                  Перемикайте світлий або темний фон у будь-який момент
-                </p>
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-olive-50 text-olive-600">
+                  <Globe className="h-5 w-5" />
+                </div>
+                <div>
+                  <h3 className="font-serif text-base font-bold text-espresso-900">
+                    {tr.languageTitle}
+                  </h3>
+                  <p className="text-xs text-espresso-600">{tr.languageSub}</p>
+                </div>
               </div>
               <div className="grid grid-cols-2 gap-1.5 rounded-2xl border border-linen-200 bg-linen-50 p-1">
                 <button
                   type="button"
-                  onClick={() => onSetTheme('light')}
+                  onClick={() => onSetLang('uk')}
                   className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors ${
+                    lang === 'uk'
+                      ? 'bg-terracotta-500 text-white shadow-sm'
+                      : 'text-espresso-700 hover:bg-linen-100'
+                  }`}
+                >
+                  <span>Українська</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onSetLang('en')}
+                  className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors ${
+                    lang === 'en'
+                      ? 'bg-terracotta-500 text-white shadow-sm'
+                      : 'text-espresso-700 hover:bg-linen-100'
+                  }`}
+                >
+                  <span>English</span>
+                </button>
+              </div>
+            </div>
+          </section>
+
+          {/* Блок: Тема оформлення («Теплий пергамент» / «Вечірня кухня») */}
+          <section className="rounded-3xl border border-stone-200/60 bg-white p-4 shadow-soft">
+            <div className="space-y-3">
+              <div>
+                <h3 className="font-serif text-base font-bold text-espresso-900">
+                  {tr.themeTitle}
+                </h3>
+                <p className="text-xs text-espresso-600">{tr.themeSub}</p>
+              </div>
+              <div className="grid w-full grid-cols-2 gap-1.5 rounded-2xl border border-linen-200 bg-linen-50 p-1">
+                <button
+                  type="button"
+                  onClick={() => onSetTheme('light')}
+                  className={`inline-flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-xl px-2.5 py-2 text-center text-xs font-semibold leading-tight transition-all active:scale-95 sm:flex-row sm:gap-1.5 ${
                     theme === 'light'
                       ? 'bg-terracotta-500 text-white shadow-sm'
                       : 'text-espresso-700 hover:bg-linen-100'
                   }`}
                 >
                   <Sun className="h-4 w-4 shrink-0" />
-                  <span>Світла</span>
+                  <span>{tr.themeLight}</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => onSetTheme('dark')}
-                  className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors ${
+                  className={`inline-flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-xl px-2.5 py-2 text-center text-xs font-semibold leading-tight transition-all active:scale-95 sm:flex-row sm:gap-1.5 ${
                     theme === 'dark'
                       ? 'bg-terracotta-500 text-white shadow-sm'
                       : 'text-espresso-700 hover:bg-linen-100'
                   }`}
                 >
                   <Moon className="h-4 w-4 shrink-0" />
-                  <span>Темна</span>
+                  <span>{tr.themeDark}</span>
                 </button>
               </div>
             </div>
+          </section>
+
+          {/* Блок: ШІ-імпорт рецептів (Google Gemini API Key) */}
+          <section className="space-y-3.5 rounded-3xl border border-linen-200 bg-white p-4 shadow-soft sm:p-5">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div className="flex items-start gap-2.5">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-olive-50 text-olive-600">
+                  <Sparkles className="h-5 w-5" />
+                </div>
+                <div className="min-w-0">
+                  <h3 className="font-serif text-base font-bold text-espresso-900">
+                    {tr.geminiSettingsTitle}
+                  </h3>
+                  <p className="mt-0.5 text-xs leading-relaxed text-espresso-600">
+                    {tr.geminiSettingsSub}
+                  </p>
+                </div>
+              </div>
+              <span
+                className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold ${
+                  hasSavedKey
+                    ? 'bg-olive-50 text-olive-700'
+                    : 'bg-linen-100 text-espresso-600'
+                }`}
+              >
+                <KeyRound className="h-3 w-3 shrink-0" />
+                {hasSavedKey ? tr.geminiStatusConnected : tr.geminiStatusNotSet}
+              </span>
+            </div>
+
+            <form onSubmit={handleSaveGeminiKey} className="space-y-2.5">
+              <div className="flex items-center gap-2">
+                <div className="relative flex-1">
+                  <input
+                    type={showKey ? 'text' : 'password'}
+                    value={keyDraft}
+                    onChange={(e) => setKeyDraft(e.target.value)}
+                    placeholder={tr.geminiKeyPlaceholder}
+                    autoComplete="off"
+                    spellCheck={false}
+                    className="min-h-[44px] w-full rounded-xl border border-linen-200 bg-linen-50/70 py-2.5 pl-3.5 pr-11 text-sm text-espresso-900 placeholder:text-espresso-600/50 focus:border-terracotta-400 focus:bg-white focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowKey((v) => !v)}
+                    aria-label={
+                      showKey
+                        ? lang === 'en'
+                          ? 'Hide API key'
+                          : 'Приховати ключ'
+                        : lang === 'en'
+                        ? 'Show API key'
+                        : 'Показати ключ'
+                    }
+                    className="absolute right-1.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-espresso-600 hover:bg-linen-100"
+                  >
+                    {showKey ? (
+                      <EyeOff className="h-4 w-4" />
+                    ) : (
+                      <Eye className="h-4 w-4" />
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="submit"
+                  className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-olive-600 px-4 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-olive-700"
+                >
+                  <Check className="h-4 w-4 shrink-0" />
+                  <span>{tr.geminiSaveKey}</span>
+                </button>
+                {(hasSavedKey || keyDraft) && (
+                  <button
+                    type="button"
+                    onClick={handleClearGeminiKey}
+                    className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-linen-200 bg-white px-3.5 py-2 text-xs font-semibold text-espresso-700 hover:bg-linen-100"
+                  >
+                    {tr.geminiClearKey}
+                  </button>
+                )}
+              </div>
+            </form>
+
+            <a
+              href="https://aistudio.google.com/apikey"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-terracotta-600 hover:underline"
+            >
+              <ExternalLink className="h-3.5 w-3.5 shrink-0" />
+              <span>{tr.geminiGetKeyLink}</span>
+            </a>
           </section>
 
           {/* Блок: Експорт / Імпорт бази рецептів (JSON) */}
@@ -113,12 +271,10 @@ export default function SettingsModal({
               </div>
               <div>
                 <h3 className="font-serif text-lg font-bold text-espresso-900">
-                  Експорт / Імпорт бази рецептів (JSON)
+                  {tr.backupTitle}
                 </h3>
                 <p className="mt-0.5 text-xs leading-relaxed text-espresso-600">
-                  Завантажте резервну копію всіх своїх рецептів, святкового меню
-                  та списку покупок одним файлом або перенесіть їх на інший
-                  пристрій.
+                  {tr.backupSub}
                 </p>
               </div>
             </div>
@@ -130,13 +286,13 @@ export default function SettingsModal({
               className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-2xl bg-espresso-900 px-4 py-3 text-sm font-semibold text-white shadow-soft transition-colors hover:bg-espresso-800"
             >
               <Download className="h-4 w-4 shrink-0" />
-              <span>Завантажити резервну копію (JSON)</span>
+              <span>{tr.exportJsonBtn}</span>
             </button>
 
             {/* Режим імпорту + кнопка імпорту */}
             <div className="space-y-2.5 border-t border-linen-100 pt-4">
               <p className="text-xs font-semibold uppercase tracking-wide text-espresso-600">
-                Режим імпорту з файлу
+                {tr.importModeLabel}
               </p>
               <div className="grid grid-cols-2 gap-2">
                 <button
@@ -148,8 +304,10 @@ export default function SettingsModal({
                       : 'border-linen-200 bg-linen-50/60 text-espresso-700 hover:bg-linen-100'
                   }`}
                 >
-                  {importMode === 'merge' && <Check className="h-3.5 w-3.5 shrink-0" />}
-                  <span>Додати до наявних</span>
+                  {importMode === 'merge' && (
+                    <Check className="h-3.5 w-3.5 shrink-0" />
+                  )}
+                  <span>{tr.importMerge}</span>
                 </button>
                 <button
                   type="button"
@@ -160,8 +318,10 @@ export default function SettingsModal({
                       : 'border-linen-200 bg-linen-50/60 text-espresso-700 hover:bg-linen-100'
                   }`}
                 >
-                  {importMode === 'replace' && <Check className="h-3.5 w-3.5 shrink-0" />}
-                  <span>Замінити всю базу</span>
+                  {importMode === 'replace' && (
+                    <Check className="h-3.5 w-3.5 shrink-0" />
+                  )}
+                  <span>{tr.importReplace}</span>
                 </button>
               </div>
 
@@ -178,7 +338,7 @@ export default function SettingsModal({
                 className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-2xl border border-terracotta-200 bg-terracotta-50 px-4 py-3 text-sm font-semibold text-terracotta-700 transition-colors hover:bg-terracotta-100"
               >
                 <Upload className="h-4 w-4 shrink-0" />
-                <span>Імпортувати рецепти з JSON</span>
+                <span>{tr.importJsonBtn}</span>
               </button>
             </div>
           </section>
@@ -187,13 +347,12 @@ export default function SettingsModal({
           <section className="rounded-3xl border border-linen-200 bg-white p-4 shadow-soft">
             <div className="flex items-center justify-between gap-2 text-xs">
               <span className="inline-flex items-center gap-1.5 font-semibold text-espresso-800">
-                <HardDrive className="h-4 w-4 text-olive-600" />
-                Локальне сховище (localStorage)
+                <HardDrive className="h-4 w-4 shrink-0 text-olive-600" />
+                <span>{tr.storageLabel}</span>
               </span>
               <span className="shrink-0 whitespace-nowrap font-medium text-espresso-600">
-                {recipesCount}{' '}
-                {pluralize(recipesCount, ['рецепт', 'рецепти', 'рецептів'])} · ~
-                {storageKb} КБ
+                {formatRecipesCountLocale(recipesCount, lang)} · ~{storageKb}{' '}
+                {tr.kb}
               </span>
             </div>
             <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-linen-100">
@@ -210,15 +369,15 @@ export default function SettingsModal({
               <button
                 type="button"
                 onClick={() => setConfirmReset(true)}
-                className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold text-espresso-600 hover:bg-linen-200/70 hover:text-espresso-900"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold text-espresso-600 hover:bg-linen-200/70 hover:text-espresso-900"
               >
-                <RotateCcw className="h-3.5 w-3.5" />
-                Відновити 4 стартові рецепти
+                <RotateCcw className="h-3.5 w-3.5 shrink-0" />
+                <span>{tr.restoreDemoBtn}</span>
               </button>
             ) : (
               <div className="flex flex-wrap items-center gap-2 rounded-xl bg-amber-50 px-3 py-2">
                 <span className="text-xs font-medium text-amber-900">
-                  Повернути початкову базу?
+                  {tr.restoreConfirm}
                 </span>
                 <button
                   type="button"
@@ -229,14 +388,14 @@ export default function SettingsModal({
                   }}
                   className="rounded-lg bg-terracotta-500 px-2.5 py-1 text-xs font-semibold text-white"
                 >
-                  Так
+                  {tr.yes}
                 </button>
                 <button
                   type="button"
                   onClick={() => setConfirmReset(false)}
                   className="rounded-lg bg-white px-2.5 py-1 text-xs font-semibold text-espresso-700"
                 >
-                  Ні
+                  {tr.no}
                 </button>
               </div>
             )}
@@ -244,9 +403,9 @@ export default function SettingsModal({
             <button
               type="button"
               onClick={onClose}
-              className="rounded-xl border border-linen-200 bg-white px-4 py-2 text-xs font-semibold text-espresso-800 hover:bg-linen-100"
+              className="min-h-[44px] rounded-xl border border-linen-200 bg-white px-4 py-2 text-xs font-semibold text-espresso-800 hover:bg-linen-100"
             >
-              Готово
+              {tr.done}
             </button>
           </div>
         </div>

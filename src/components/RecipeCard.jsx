@@ -10,26 +10,35 @@ import {
 } from 'lucide-react';
 import RecipeCover from './RecipeCover';
 import { CATEGORY_THEMES } from '../data/initialRecipes';
-import { formatCookTime, pluralize } from '../utils/formatters';
+import {
+  t,
+  translateCategory,
+  translateDifficulty,
+  formatCookTimeLocale,
+  formatServingsLocale,
+} from '../utils/i18n';
 
 export default function RecipeCard({
   recipe,
   isInFeast,
   matchedIngredients = [],
+  lang = 'uk',
   onSelect,
   onToggleFavorite,
   onToggleFeast,
 }) {
+  const tr = t(lang);
   const theme = CATEGORY_THEMES[recipe.category] || {
-    badgeBg: 'bg-linen-100 text-espresso-700 border-linen-200',
+    badgeBg: 'craft-sticker-all bg-[#FEF3C7] text-[#92400E] border-[#F5D08A]',
+    dot: 'bg-[#D97706]',
   };
 
   return (
     <article
       onClick={() => onSelect(recipe)}
-      className="group flex w-full max-w-full cursor-pointer flex-col overflow-hidden rounded-3xl border border-linen-200/80 bg-white shadow-soft transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-1 hover:border-linen-300 hover:shadow-card"
+      className="group flex w-full max-w-full cursor-pointer flex-col overflow-hidden rounded-3xl border border-linen-200 border-b-[4px] border-b-linen-300/90 bg-white shadow-soft transition-all duration-300 hover:-translate-y-1 hover:shadow-card active:translate-y-[1px]"
     >
-      {/* Фото страви */}
+      {/* Фото страви з м'яким градієнтом знизу та пастельним стікером категорії */}
       <div className="relative w-full">
         <RecipeCover
           image={recipe.image}
@@ -38,14 +47,32 @@ export default function RecipeCard({
           className="aspect-[16/10] w-full"
         />
 
-        {/* Категорія */}
+        {/* М'який градієнт знизу фото для контрасту плаваючих бейджів */}
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/55 via-black/15 to-transparent" />
+
+        {/* Пастельний стікер-тег категорії (не наїжджає на кнопки справа) */}
         <span
-          className={`absolute left-3.5 top-3.5 rounded-full border px-3 py-1 text-xs font-semibold backdrop-blur-md ${theme.badgeBg} bg-white/90`}
+          className={`absolute left-3 top-3 inline-flex max-w-[calc(100%-7.75rem)] items-center gap-1.5 rounded-xl border border-b-2 px-2.5 py-1 text-xs font-bold shadow-sm ${theme.badgeBg}`}
         >
-          {recipe.category}
+          <span className={`h-2 w-2 shrink-0 rounded-full ${theme.dot || 'bg-[#D97706]'}`} />
+          <span className="truncate">{translateCategory(recipe.category, lang)}</span>
         </span>
 
-        {/* Кнопки дій поверх фото (44x44px для зручного натискання пальцем) */}
+        {/* Плаваючі скляні бейджі часу приготування та калорійності поверх фото */}
+        <div className="pointer-events-none absolute bottom-3 left-3.5 right-3.5 flex flex-wrap items-center gap-1.5">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-black/50 px-3 py-1 text-xs font-bold text-white backdrop-blur-md">
+            <Clock className="h-3.5 w-3.5 shrink-0 text-amber-400" />
+            {formatCookTimeLocale(recipe.cookTime, lang)}
+          </span>
+          {Number(recipe.calories) > 0 && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-black/50 px-2.5 py-1 text-[11px] font-bold text-white backdrop-blur-md">
+              <Flame className="h-3 w-3 shrink-0 text-amber-300" />
+              {recipe.calories} {tr.kcal}
+            </span>
+          )}
+        </div>
+
+        {/* Тактильні кнопки дій поверх фото (44x44px) */}
         <div className="absolute right-3 top-3 flex items-center gap-2">
           <button
             type="button"
@@ -53,15 +80,11 @@ export default function RecipeCard({
               e.stopPropagation();
               onToggleFeast(recipe);
             }}
-            title={
+            title={isInFeast ? tr.inFeastMenu : tr.addToFeastMenu}
+            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border-b-[3px] shadow-sm backdrop-blur-md transition-all active:translate-y-[2px] active:border-b ${
               isInFeast
-                ? 'Прибрати зі святкового меню'
-                : 'Додати у святкове меню'
-            }
-            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full backdrop-blur-md transition-all active:scale-90 ${
-              isInFeast
-                ? 'bg-olive-600 text-white shadow-sm'
-                : 'bg-white/90 text-espresso-700 hover:bg-white hover:text-olive-600'
+                ? 'border-b-[#2F533A] bg-olive-600 text-white'
+                : 'border-b-linen-300 bg-white/90 text-espresso-700 hover:bg-white hover:text-olive-600'
             }`}
           >
             {isInFeast ? (
@@ -77,11 +100,11 @@ export default function RecipeCard({
               e.stopPropagation();
               onToggleFavorite(recipe.id);
             }}
-            title={recipe.isFavorite ? 'Прибрати з обраного' : 'Додати в обране'}
-            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full backdrop-blur-md transition-all active:scale-90 ${
+            title={recipe.isFavorite ? tr.inFavorites : tr.addToFavorites}
+            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border-b-[3px] shadow-sm backdrop-blur-md transition-all active:translate-y-[2px] active:border-b ${
               recipe.isFavorite
-                ? 'bg-terracotta-500 text-white shadow-sm'
-                : 'bg-white/90 text-espresso-700 hover:bg-white hover:text-terracotta-500'
+                ? 'border-b-terracotta-700 bg-terracotta-500 text-white'
+                : 'border-b-linen-300 bg-white/90 text-espresso-700 hover:bg-white hover:text-terracotta-500'
             }`}
           >
             <Heart
@@ -93,8 +116,8 @@ export default function RecipeCard({
       </div>
 
       {/* Текстовий контент картки */}
-      <div className="flex flex-1 flex-col p-4 sm:p-5">
-        <h3 className="font-serif text-lg font-bold leading-snug text-espresso-900 transition-colors group-hover:text-terracotta-600 sm:text-xl">
+      <div className="flex flex-1 flex-col p-5">
+        <h3 className="font-serif text-lg font-bold leading-snug tracking-tight text-espresso-900 transition-colors group-hover:text-terracotta-500 sm:text-xl">
           {recipe.title}
         </h3>
 
@@ -106,38 +129,24 @@ export default function RecipeCard({
 
         {/* Підказка, якщо пошук знайшов збіг серед інгредієнтів */}
         {matchedIngredients.length > 0 && (
-          <div className="mt-3 inline-flex w-fit max-w-full items-center gap-1.5 rounded-xl bg-olive-50 px-2.5 py-1 text-xs font-medium text-olive-700">
+          <div className="mt-3 inline-flex w-fit max-w-full items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-bold text-amber-800">
             <Search className="h-3 w-3 shrink-0" />
             <span className="truncate">
-              Містить: {matchedIngredients.slice(0, 2).join(', ')}
+              {tr.contains}: {matchedIngredients.slice(0, 2).join(', ')}
             </span>
           </div>
         )}
 
-        {/* Метадані: час приготування, кількість порцій, калорійність */}
-        <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-linen-100 pt-4 text-xs font-medium text-espresso-700">
-          <div className="flex items-center gap-3">
-            <span className="inline-flex items-center gap-1.5">
-              <Clock className="h-4 w-4 text-terracotta-500" />
-              {formatCookTime(recipe.cookTime)}
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <Users className="h-4 w-4 text-olive-600" />
-              {recipe.servings}{' '}
-              {pluralize(recipe.servings, ['порція', 'порції', 'порцій'])}
-            </span>
-          </div>
+        {/* Метадані: кількість порцій та складність */}
+        <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-dashed border-linen-200 pt-3.5 text-xs font-bold text-espresso-600">
+          <span className="inline-flex items-center gap-1.5">
+            <Users className="h-4 w-4 shrink-0 text-[#D97706]" />
+            {formatServingsLocale(recipe.servings, lang)}
+          </span>
 
-          {Number(recipe.calories) > 0 ? (
-            <span className="inline-flex items-center gap-1 rounded-lg bg-linen-100 px-2.5 py-1 text-[11px] font-semibold text-espresso-700">
-              <Flame className="h-3 w-3 text-terracotta-500" />
-              {recipe.calories} ккал
-            </span>
-          ) : (
-            <span className="rounded-lg bg-linen-100 px-2.5 py-1 text-[11px] font-semibold text-espresso-700">
-              {recipe.difficulty}
-            </span>
-          )}
+          <span className="rounded-xl border border-linen-200 bg-linen-100 px-3 py-1 text-[11px] font-bold text-espresso-700">
+            {translateDifficulty(recipe.difficulty, lang)}
+          </span>
         </div>
       </div>
     </article>

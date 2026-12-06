@@ -7,6 +7,7 @@ import {
   ArrowUpDown,
   RotateCcw,
   Sparkles,
+  Link2,
 } from 'lucide-react';
 import Navigation from './components/Navigation';
 import RecipeCard from './components/RecipeCard';
@@ -14,14 +15,21 @@ import RecipeDetailPage from './components/RecipeDetailPage';
 import RecipeForm from './components/RecipeForm';
 import FeastAndShoppingView from './components/FeastAndShoppingView';
 import SettingsModal from './components/SettingsModal';
+import ImportRecipeModal from './components/ImportRecipeModal';
 import {
   CATEGORIES,
+  CATEGORY_THEMES,
   INITIAL_RECIPES,
   INITIAL_FEAST_MENU,
   normalizeSavedRecipes,
 } from './data/initialRecipes';
 import { useLocalStorage } from './hooks/useLocalStorage';
-import { buildUnifiedShoppingList, pluralize } from './utils/formatters';
+import { buildUnifiedShoppingList } from './utils/formatters';
+import {
+  t,
+  translateCategory,
+  formatRecipesCountLocale,
+} from './utils/i18n';
 
 export default function App() {
   // Автоматичне збереження усіх даних у localStorage
@@ -46,6 +54,12 @@ export default function App() {
     {}
   );
   const [theme, setTheme] = useLocalStorage('zastillia_theme_v1', 'light');
+  const [lang, setLang] = useLocalStorage('zastillia_lang_v1', 'uk');
+  const [geminiApiKey, setGeminiApiKey] = useLocalStorage(
+    'zastillia_gemini_key_v1',
+    ''
+  );
+  const tr = t(lang);
 
   // Синхронізація теми оформлення з DOM та кольором статус-бара
   useEffect(() => {
@@ -53,9 +67,44 @@ export default function App() {
     document.documentElement.classList.toggle('dark', isDark);
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) {
-      metaTheme.setAttribute('content', isDark ? '#161210' : '#CC5538');
+      metaTheme.setAttribute('content', isDark ? '#151210' : '#C2410C');
     }
   }, [theme]);
+
+  // Синхронізація мови з <html lang> та заголовком сторінки
+  useEffect(() => {
+    document.documentElement.lang = lang === 'en' ? 'en' : 'uk';
+    document.title = t(lang).docTitle;
+  }, [lang]);
+
+  // Автоматичне прокручування активного поля вводу при відкритті екранної клавіатури Android
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    let lastHeight = vv.height;
+    const handleViewportResize = () => {
+      const keyboardOpened = vv.height < lastHeight - 80;
+      lastHeight = vv.height;
+      if (!keyboardOpened) return;
+      const active = document.activeElement;
+      if (
+        active &&
+        (active.tagName === 'INPUT' ||
+          active.tagName === 'TEXTAREA' ||
+          active.tagName === 'SELECT')
+      ) {
+        setTimeout(() => {
+          try {
+            active.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          } catch {
+            active.scrollIntoView();
+          }
+        }, 120);
+      }
+    };
+    vv.addEventListener('resize', handleViewportResize);
+    return () => vv.removeEventListener('resize', handleViewportResize);
+  }, []);
 
   // М'яка міграція категорій, одиниць та калорійності для раніше збережених даних
   useEffect(() => {
@@ -69,6 +118,8 @@ export default function App() {
   // Стан інтерфейсу
   const [activeTab, setActiveTab] = useState('recipes'); // 'recipes' | 'add' | 'feast'
   const [editingRecipe, setEditingRecipe] = useState(null);
+  const [importedDraft, setImportedDraft] = useState(null);
+  const [importModalOpen, setImportModalOpen] = useState(false);
   const [selectedRecipeId, setSelectedRecipeId] = useState(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
 
@@ -87,6 +138,12 @@ export default function App() {
     if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
     toastTimerRef.current = setTimeout(() => setToast(null), 3200);
   };
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    };
+  }, []);
 
   const selectedRecipe = useMemo(
     () => recipes.find((r) => r.id === selectedRecipeId) || null,
@@ -166,13 +223,16 @@ export default function App() {
           );
         }
         if (sortBy === 'title') {
-          return a.recipe.title.localeCompare(b.recipe.title, 'uk');
+          return a.recipe.title.localeCompare(
+            b.recipe.title,
+            lang === 'en' ? 'en' : 'uk'
+          );
         }
         return (
           new Date(b.recipe.createdAt || 0) - new Date(a.recipe.createdAt || 0)
         );
       });
-  }, [recipes, activeCategory, onlyFavorites, searchQuery, sortBy, feastRecipeIds]);
+  }, [recipes, activeCategory, onlyFavorites, searchQuery, sortBy, feastRecipeIds, lang]);
 
   // Лічильники по категоріях
   const categoryCounts = useMemo(() => {
@@ -188,9 +248,28 @@ export default function App() {
     setSelectedRecipeId(null);
     if (tab !== 'add') {
       setEditingRecipe(null);
+      setImportedDraft(null);
     }
     setActiveTab(tab);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleImportedRecipeDraft = (draft) => {
+    setImportModalOpen(false);
+    setSelectedRecipeId(null);
+    setEditingRecipe(null);
+    setImportedDraft({ ...draft, _draftKey: Date.now() });
+    setActiveTab('add');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    notify(
+      draft.parsedBy === 'gemini'
+        ? lang === 'en'
+          ? 'Recipe extracted by Gemini 2.5 Flash! Review and save.'
+          : 'Рецепт розпізнано через Gemini 2.5 Flash! Перевірте поля та збережіть.'
+        : lang === 'en'
+        ? 'Recipe imported! Review fields and tap "Save recipe".'
+        : 'Рецепт зчитано! Перевірте поля та натисніть «Зберегти рецепт»'
+    );
   };
 
   const handleOpenRecipe = (recipe) => {
@@ -214,7 +293,11 @@ export default function App() {
         ...prev,
         items: prev.items.filter((i) => i.recipeId !== recipe.id),
       }));
-      notify(`«${recipe.title}» прибрано зі святкового меню`);
+      notify(
+        lang === 'en'
+          ? `"${recipe.title}" removed from feast menu`
+          : `«${recipe.title}» прибрано зі святкового меню`
+      );
     } else {
       setFeastMenu((prev) => ({
         ...prev,
@@ -226,7 +309,11 @@ export default function App() {
           },
         ],
       }));
-      notify(`«${recipe.title}» додано у святкове меню`);
+      notify(
+        lang === 'en'
+          ? `"${recipe.title}" added to feast menu`
+          : `«${recipe.title}» додано у святкове меню`
+      );
     }
   };
 
@@ -264,11 +351,16 @@ export default function App() {
     });
     const wasEditing = Boolean(editingRecipe);
     setEditingRecipe(null);
+    setImportedDraft(null);
     setActiveTab('recipes');
     setSelectedRecipeId(savedRecipe.id);
     notify(
       wasEditing
-        ? `Зміни у рецепті «${savedRecipe.title}» збережено`
+        ? lang === 'en'
+          ? `Saved changes to "${savedRecipe.title}"`
+          : `Зміни у рецепті «${savedRecipe.title}» збережено`
+        : lang === 'en'
+        ? `Recipe "${savedRecipe.title}" added to your book!`
         : `Рецепт «${savedRecipe.title}» додано до книги!`
     );
   };
@@ -291,7 +383,11 @@ export default function App() {
       prev.filter((e) => e.recipeId !== recipeId)
     );
     setSelectedRecipeId(null);
-    notify(`Рецепт «${target?.title || ''}» видалено`);
+    notify(
+      lang === 'en'
+        ? `Recipe "${target?.title || ''}" deleted`
+        : `Рецепт «${target?.title || ''}» видалено`
+    );
   };
 
   const handleResetDemoRecipes = () => {
@@ -299,13 +395,17 @@ export default function App() {
     setFeastMenu(INITIAL_FEAST_MENU);
     setRecipeShoppingEntries([]);
     setCheckedShoppingKeys({});
-    notify('Відновлено 4 стартові українські рецепти');
+    notify(
+      lang === 'en'
+        ? 'Restored 4 starter recipes'
+        : 'Відновлено 4 стартові українські рецепти'
+    );
   };
 
   // Експорт бази рецептів у JSON
   const handleExport = () => {
     const payload = {
-      app: 'Шеф-повар Aleks',
+      app: 'Книга смаків',
       version: 2,
       exportedAt: new Date().toISOString(),
       recipes,
@@ -319,10 +419,14 @@ export default function App() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `chef-aleks-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    link.download = `knyga-smakiv-backup-${new Date().toISOString().slice(0, 10)}.json`;
     link.click();
     URL.revokeObjectURL(url);
-    notify('Резервну копію бази рецептів збережено (JSON)');
+    notify(
+      lang === 'en'
+        ? 'Recipe backup downloaded (JSON)'
+        : 'Резервну копію бази рецептів збережено (JSON)'
+    );
   };
 
   // Імпорт бази рецептів із JSON (додавання або заміна)
@@ -338,7 +442,11 @@ export default function App() {
           : null;
 
         if (!rawList || rawList.length === 0) {
-          notify('У файлі не знайдено рецептів');
+          notify(
+            lang === 'en'
+              ? 'No recipes found in file'
+              : 'У файлі не знайдено рецептів'
+          );
           return;
         }
 
@@ -356,10 +464,9 @@ export default function App() {
             setManualShoppingItems(parsed.manualShoppingItems);
           }
           notify(
-            `Базу оновлено: імпортовано ${importedRecipes.length} ${pluralize(
-              importedRecipes.length,
-              ['рецепт', 'рецепти', 'рецептів']
-            )}`
+            lang === 'en'
+              ? `Database replaced: imported ${formatRecipesCountLocale(importedRecipes.length, 'en')}`
+              : `Базу оновлено: імпортовано ${formatRecipesCountLocale(importedRecipes.length, 'uk')}`
           );
         } else {
           setRecipes((prev) => {
@@ -368,22 +475,25 @@ export default function App() {
             return Array.from(byId.values());
           });
           notify(
-            `Додано/оновлено ${importedRecipes.length} ${pluralize(
-              importedRecipes.length,
-              ['рецепт', 'рецепти', 'рецептів']
-            )}`
+            lang === 'en'
+              ? `Added/updated ${formatRecipesCountLocale(importedRecipes.length, 'en')}`
+              : `Додано/оновлено ${formatRecipesCountLocale(importedRecipes.length, 'uk')}`
           );
         }
         setSettingsOpen(false);
       } catch {
-        notify('Помилка читання файлу JSON');
+        notify(
+          lang === 'en'
+            ? 'Error reading JSON file'
+            : 'Помилка читання файлу JSON'
+        );
       }
     };
     reader.readAsText(file);
   };
 
   return (
-    <div className="pb-nav-safe min-h-screen w-full max-w-full overflow-x-clip bg-linen-50 text-espresso-900">
+    <div className="pb-24 pb-nav-safe min-h-screen w-full max-w-full overflow-x-clip bg-linen-50 text-espresso-900">
       {/* Навігація (Десктоп зверху + Мобільна знизу) */}
       <Navigation
         activeTab={activeTab}
@@ -392,16 +502,18 @@ export default function App() {
         feastCount={feastMenu.items.length}
         theme={theme}
         onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+        lang={lang}
         onOpenSettings={() => setSettingsOpen(true)}
       />
 
       {/* Основна область контенту */}
-      <main className="mx-auto w-full max-w-6xl px-4 pt-4 sm:px-6 sm:pt-8">
+      <main className="px-safe mx-auto w-full max-w-4xl pt-4 sm:px-6 sm:pt-8">
         {/* ДЕТАЛЬНА СТОРІНКА РЕЦЕПТА */}
         {selectedRecipe ? (
           <RecipeDetailPage
             recipe={selectedRecipe}
             isInFeast={feastRecipeIds.has(selectedRecipe.id)}
+            lang={lang}
             onBack={() => setSelectedRecipeId(null)}
             onToggleFavorite={handleToggleFavorite}
             onToggleFeast={handleToggleFeast}
@@ -415,40 +527,49 @@ export default function App() {
             {/* ВКЛАДКА 1: ГОЛОВНИЙ ЕКРАН РЕЦЕПТІВ */}
             {activeTab === 'recipes' && (
               <div className="animate-fade-up space-y-6">
-                <section className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
+                <section className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
                   <div>
-                    <div className="inline-flex items-center gap-1.5 rounded-full bg-terracotta-50 px-3 py-1 text-xs font-semibold text-terracotta-700">
-                      <Sparkles className="h-3.5 w-3.5" />
-                      Домашня кулінарна книга
+                    <div className="flex flex-wrap items-center gap-2">
+                      <div className="inline-flex items-center gap-1.5 rounded-full bg-terracotta-50 px-3 py-1 text-xs font-semibold text-terracotta-700">
+                        <Sparkles className="h-3.5 w-3.5 shrink-0" />
+                        <span>{tr.homeBadge}</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setImportModalOpen(true)}
+                        className="inline-flex min-h-[38px] items-center gap-1.5 rounded-2xl border border-amber-300 border-b-[3px] border-b-[#D97706] bg-amber-50 px-3.5 py-1 text-xs font-bold text-amber-900 transition-all active:translate-y-[2px] active:border-b hover:bg-amber-100"
+                      >
+                        <Link2 className="h-3.5 w-3.5 shrink-0 text-[#D97706]" />
+                        <span>{tr.importByUrl}</span>
+                      </button>
                     </div>
                     <h1 className="mt-2 font-serif text-3xl font-bold tracking-tight text-espresso-900 sm:text-4xl">
-                      Ваші рецепти
+                      {tr.yourRecipes}
                     </h1>
                     <p className="mt-1 text-sm text-espresso-600">
-                      Збережено {recipes.length}{' '}
-                      {pluralize(recipes.length, ['рецепт', 'рецепти', 'рецептів'])}{' '}
-                      · автоматично зберігається у браузері
+                      {formatRecipesCountLocale(recipes.length, lang)} ·{' '}
+                      {tr.savedInBrowser}
                     </p>
                   </div>
 
                   {/* Швидкий пошук (назва + інгредієнти) та сортування */}
-                  <div className="flex w-full flex-col gap-2.5 sm:w-auto sm:flex-row sm:items-center">
-                    <div className="relative w-full sm:w-80">
+                  <div className="flex w-full flex-col gap-2.5 sm:flex-row sm:items-center lg:w-auto lg:shrink-0">
+                    <div className="relative min-w-0 w-full sm:flex-1 lg:w-60 lg:flex-none">
                       <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-espresso-600/60" />
                       <input
                         type="text"
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
-                        placeholder="Пошук за назвою або інгредієнтом..."
-                        aria-label="Швидкий пошук рецептів за назвою або інгредієнтом"
-                        className="w-full rounded-2xl border border-linen-200 bg-white py-2.5 pl-10 pr-9 text-sm text-espresso-900 shadow-soft placeholder:text-espresso-600/50 focus:border-terracotta-400 focus:outline-none"
+                        placeholder={tr.searchPlaceholder}
+                        aria-label={tr.searchPlaceholder}
+                        className="w-full rounded-full border border-stone-200/70 bg-white py-2.5 pl-10 pr-9 text-sm text-espresso-900 shadow-soft placeholder:text-espresso-600/60 focus:border-terracotta-400 focus:outline-none"
                       />
                       {searchQuery && (
                         <button
                           type="button"
                           onClick={() => setSearchQuery('')}
-                          aria-label="Очистити пошук"
-                          className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1 text-espresso-600 hover:bg-linen-100"
+                          aria-label={tr.reset}
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-1 text-espresso-600 hover:bg-linen-100"
                         >
                           <X className="h-3.5 w-3.5" />
                         </button>
@@ -459,45 +580,47 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => setOnlyFavorites((v) => !v)}
-                        className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-2xl border px-3.5 py-2.5 text-sm font-semibold shadow-soft transition-colors ${
+                        className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-2xl border border-b-[3px] px-4 py-2.5 text-sm font-bold shadow-soft transition-all active:translate-y-[2px] active:border-b ${
                           onlyFavorites
-                            ? 'border-terracotta-500 bg-terracotta-500 text-white'
-                            : 'border-linen-200 bg-white text-espresso-700 hover:bg-linen-100'
+                            ? 'border-terracotta-500 border-b-terracotta-700 bg-terracotta-500 text-white'
+                            : 'border-linen-200 border-b-linen-300 bg-white text-espresso-700 hover:bg-linen-100'
                         }`}
                       >
                         <Heart
                           className="h-4 w-4 shrink-0"
                           fill={onlyFavorites ? 'currentColor' : 'none'}
                         />
-                        <span>Обрані</span>
+                        <span>{tr.favorites}</span>
                       </button>
 
-                      <div className="relative">
-                        <ArrowUpDown className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-espresso-600" />
+                      <div className="relative shrink-0">
+                        <ArrowUpDown className="pointer-events-none absolute left-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-espresso-600" />
                         <select
                           value={sortBy}
                           onChange={(e) => setSortBy(e.target.value)}
-                          aria-label="Сортування"
-                          className="min-h-[44px] w-full appearance-none rounded-2xl border border-linen-200 bg-white py-2.5 pl-8 pr-4 text-sm font-medium text-espresso-800 shadow-soft focus:border-terracotta-400 focus:outline-none"
+                          aria-label="Sort"
+                          className="min-h-[44px] w-full appearance-none rounded-2xl border border-linen-200 border-b-[3px] border-b-linen-300 bg-white py-2.5 pl-9 pr-7 text-sm font-bold text-espresso-800 shadow-soft focus:border-terracotta-400 focus:outline-none sm:w-auto"
                         >
-                          <option value="newest">Новіші</option>
-                          <option value="fastest">Швидші</option>
-                          <option value="title">За назвою</option>
+                          <option value="newest">{tr.sortNewest}</option>
+                          <option value="fastest">{tr.sortFastest}</option>
+                          <option value="title">{tr.sortTitle}</option>
                         </select>
                       </div>
                     </div>
                   </div>
                 </section>
 
-                {/* Горизонтальні кнопки-фільтри за категоріями */}
+                {/* Горизонтальні пастельні стікери-теги категорій */}
                 <div
                   role="tablist"
-                  aria-label="Фільтр за категоріями"
-                  className="no-scrollbar flex w-full items-center gap-2 overflow-x-auto pb-1"
+                  aria-label="Categories"
+                  className="no-scrollbar flex w-full items-center gap-2 overflow-x-auto whitespace-nowrap pb-1.5"
                 >
                   {CATEGORIES.map((cat) => {
                     const count = categoryCounts[cat.id] || 0;
                     const isSelected = activeCategory === cat.id;
+                    const stTheme =
+                      CATEGORY_THEMES[cat.id] || CATEGORY_THEMES.all;
                     return (
                       <button
                         key={cat.id}
@@ -505,18 +628,25 @@ export default function App() {
                         aria-selected={isSelected}
                         type="button"
                         onClick={() => setActiveCategory(cat.id)}
-                        className={`inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-full border px-4 py-2 text-xs font-semibold transition-all sm:text-sm ${
+                        className={`inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-2xl border border-b-[3px] px-3.5 py-2 text-xs font-bold transition-all active:translate-y-[2px] active:border-b sm:text-sm ${
                           isSelected
-                            ? 'border-espresso-900 bg-espresso-900 text-white shadow-soft'
-                            : 'border-linen-200 bg-white text-espresso-700 hover:border-linen-300 hover:bg-linen-100'
+                            ? 'border-terracotta-600 border-b-terracotta-700 bg-terracotta-500 text-white shadow-soft'
+                            : `${stTheme.badgeBg} shadow-sm hover:brightness-95`
                         }`}
                       >
-                        <span>{cat.label}</span>
                         <span
-                          className={`rounded-full px-1.5 py-0.5 text-[11px] ${
+                          className={`h-2 w-2 shrink-0 rounded-full ${
+                            isSelected
+                              ? 'bg-amber-300'
+                              : stTheme.dot || 'bg-[#D97706]'
+                          }`}
+                        />
+                        <span>{translateCategory(cat.id, lang)}</span>
+                        <span
+                          className={`rounded-lg px-1.5 py-0.5 text-[11px] font-extrabold ${
                             isSelected
                               ? 'bg-white/20 text-white'
-                              : 'bg-linen-100 text-espresso-600'
+                              : 'bg-white/75 text-espresso-800'
                           }`}
                         >
                           {count}
@@ -526,15 +656,16 @@ export default function App() {
                   })}
                 </div>
 
-                {/* Сітка карток рецептів */}
+                {/* Адаптивна сітка карток: 1 колонка (<480px), 2 колонки (480–1023px), 3 колонки (1024px+) */}
                 {filteredRecipes.length > 0 ? (
-                  <section className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                  <section className="grid grid-cols-1 gap-5 min-[480px]:grid-cols-2 sm:grid-cols-2 lg:grid-cols-3">
                     {filteredRecipes.map(({ recipe, matchedIngredients }) => (
                       <RecipeCard
                         key={recipe.id}
                         recipe={recipe}
                         isInFeast={feastRecipeIds.has(recipe.id)}
                         matchedIngredients={matchedIngredients}
+                        lang={lang}
                         onSelect={handleOpenRecipe}
                         onToggleFavorite={handleToggleFavorite}
                         onToggleFeast={handleToggleFeast}
@@ -544,12 +675,12 @@ export default function App() {
                 ) : (
                   <section className="rounded-3xl border border-dashed border-linen-300 bg-white/80 px-6 py-14 text-center">
                     <h2 className="font-serif text-2xl font-bold text-espresso-900">
-                      Нічого не знайдено
+                      {tr.nothingFound}
                     </h2>
                     <p className="mx-auto mt-2 max-w-md text-sm text-espresso-600">
                       {recipes.length === 0
-                        ? 'Ваша книга рецептів поки що порожня. Додайте власну страву або поверніть стартову підбірку.'
-                        : 'Спробуйте змінити пошуковий запит або обрати іншу категорію.'}
+                        ? tr.emptyBookDesc
+                        : tr.emptyFilterDesc}
                     </p>
                     <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
                       {recipes.length > 0 ? (
@@ -560,28 +691,28 @@ export default function App() {
                             setActiveCategory('all');
                             setOnlyFavorites(false);
                           }}
-                          className="rounded-2xl border border-linen-200 bg-white px-5 py-2.5 text-sm font-semibold text-espresso-800 hover:bg-linen-100"
+                          className="min-h-[44px] rounded-2xl border border-linen-200 bg-white px-5 py-2.5 text-sm font-semibold text-espresso-800 hover:bg-linen-100"
                         >
-                          Скинути фільтри
+                          {tr.resetFilters}
                         </button>
                       ) : (
                         <button
                           type="button"
                           onClick={handleResetDemoRecipes}
-                          className="inline-flex items-center gap-1.5 rounded-2xl border border-linen-200 bg-white px-5 py-2.5 text-sm font-semibold text-espresso-800 hover:bg-linen-100"
+                          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border border-linen-200 bg-white px-5 py-2.5 text-sm font-semibold text-espresso-800 hover:bg-linen-100"
                         >
-                          <RotateCcw className="h-4 w-4" />
-                          Повернути 4 базові рецепти
+                          <RotateCcw className="h-4 w-4 shrink-0" />
+                          <span>{tr.restoreDemo}</span>
                         </button>
                       )}
 
                       <button
                         type="button"
                         onClick={() => handleTabChange('add')}
-                        className="inline-flex items-center gap-1.5 rounded-2xl bg-terracotta-500 px-5 py-2.5 text-sm font-semibold text-white shadow-soft hover:bg-terracotta-600"
+                        className="inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl bg-terracotta-500 px-5 py-2.5 text-sm font-semibold text-white shadow-soft hover:bg-terracotta-600"
                       >
-                        <Plus className="h-4 w-4" />
-                        Додати рецепт
+                        <Plus className="h-4 w-4 shrink-0" />
+                        <span>{tr.addRecipe}</span>
                       </button>
                     </div>
                   </section>
@@ -592,12 +723,16 @@ export default function App() {
             {/* ВКЛАДКА 2: ДОДАТИ / РЕДАГУВАТИ РЕЦЕПТ */}
             {activeTab === 'add' && (
               <RecipeForm
-                key={editingRecipe?.id || 'new-recipe'}
+                key={editingRecipe?.id || importedDraft?._draftKey || 'new-recipe'}
                 initialRecipe={editingRecipe}
+                prefillRecipe={importedDraft}
+                lang={lang}
+                onOpenUrlImport={() => setImportModalOpen(true)}
                 onSave={handleSaveRecipe}
                 onCancel={() => {
                   const backId = editingRecipe?.id || null;
                   setEditingRecipe(null);
+                  setImportedDraft(null);
                   setActiveTab('recipes');
                   setSelectedRecipeId(backId);
                 }}
@@ -616,6 +751,7 @@ export default function App() {
                 setManualShoppingItems={setManualShoppingItems}
                 checkedShoppingKeys={checkedShoppingKeys}
                 setCheckedShoppingKeys={setCheckedShoppingKeys}
+                lang={lang}
                 onOpenRecipe={handleOpenRecipe}
                 onNotify={notify}
               />
@@ -624,12 +760,42 @@ export default function App() {
         )}
       </main>
 
-      {/* Модальне вікно Налаштувань (Експорт / Імпорт бази рецептів JSON) */}
+      {/* Модальне вікно імпорту рецепта за посиланням (прибирається з DOM при закритті) */}
+      {importModalOpen && (
+        <ImportRecipeModal
+          lang={lang}
+          geminiApiKey={geminiApiKey}
+          onOpenSettings={() => {
+            setImportModalOpen(false);
+            setSettingsOpen(true);
+          }}
+          onClose={() => setImportModalOpen(false)}
+          onImported={handleImportedRecipeDraft}
+        />
+      )}
+
+      {/* Модальне вікно Налаштувань (Мова, Тема, Gemini AI, Експорт / Імпорт бази JSON) */}
       {settingsOpen && (
         <SettingsModal
           recipesCount={recipes.length}
           theme={theme}
           onSetTheme={setTheme}
+          lang={lang}
+          onSetLang={(nextLang) => {
+            setLang(nextLang);
+            notify(
+              nextLang === 'en'
+                ? 'Language switched to English'
+                : 'Мову змінено на українську'
+            );
+          }}
+          geminiApiKey={geminiApiKey}
+          onSetGeminiApiKey={(nextKey) => {
+            setGeminiApiKey(nextKey);
+            notify(
+              nextKey ? tr.geminiSavedToast : tr.geminiClearedToast
+            );
+          }}
           onClose={() => setSettingsOpen(false)}
           onExport={handleExport}
           onImportFile={handleImportFile}

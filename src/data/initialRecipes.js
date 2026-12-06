@@ -22,29 +22,40 @@ export const UNITS = [
 ];
 
 export const CATEGORY_THEMES = {
+  all: {
+    gradient: 'from-[#D97706] via-[#B45309] to-[#78350F]',
+    badgeBg: 'craft-sticker-all bg-[#FEF3C7] text-[#92400E] border-[#F5D08A]',
+    dot: 'bg-[#D97706]',
+  },
   Сніданки: {
     gradient: 'from-[#E5A94E] via-[#CA832C] to-[#8C5318]',
-    badgeBg: 'bg-yellow-50 text-amber-800 border-amber-200',
+    badgeBg: 'craft-sticker-breakfast bg-[#FEF3C7] text-[#92400E] border-[#FCD34D]',
+    dot: 'bg-[#D97706]',
   },
   'Перші страви': {
-    gradient: 'from-[#D45B3F] via-[#B83B28] to-[#7D2419]',
-    badgeBg: 'bg-terracotta-50 text-terracotta-700 border-terracotta-200',
+    gradient: 'from-[#C2410C] via-[#9A3412] to-[#7C2D12]',
+    badgeBg: 'craft-sticker-soup bg-[#FEE2E2] text-[#991B1B] border-[#FCA5A5]',
+    dot: 'bg-[#B91C1C]',
   },
   'Основні страви': {
-    gradient: 'from-[#C97B3A] via-[#A65A26] to-[#6E3917]',
-    badgeBg: 'bg-amber-50 text-amber-800 border-amber-200',
+    gradient: 'from-[#D97706] via-[#C2410C] to-[#7C2D12]',
+    badgeBg: 'craft-sticker-main bg-[#FFEDD5] text-[#9A3412] border-[#FDBA74]',
+    dot: 'bg-[#C2410C]',
   },
   Салати: {
-    gradient: 'from-[#7B9654] via-[#5B743B] to-[#3A4D25]',
-    badgeBg: 'bg-olive-50 text-olive-700 border-olive-200',
+    gradient: 'from-[#5C916C] via-[#4A7C59] to-[#2F533A]',
+    badgeBg: 'craft-sticker-salad bg-[#DCFCE7] text-[#166534] border-[#86EFAC]',
+    dot: 'bg-[#16A34A]',
   },
   'Випічка та десерти': {
-    gradient: 'from-[#BA6B57] via-[#8F4A3B] to-[#5B2D24]',
-    badgeBg: 'bg-rose-50 text-rose-800 border-rose-200',
+    gradient: 'from-[#BE5A72] via-[#9D174D] to-[#5E1431]',
+    badgeBg: 'craft-sticker-dessert bg-[#FCE7F3] text-[#9D174D] border-[#F9A8D4]',
+    dot: 'bg-[#DB2777]',
   },
   'Святковий стіл': {
-    gradient: 'from-[#9E5A40] via-[#7A3F2B] to-[#4A2519]',
-    badgeBg: 'bg-orange-50 text-orange-800 border-orange-200',
+    gradient: 'from-[#9A5B9A] via-[#6D28D9] to-[#4C1D95]',
+    badgeBg: 'craft-sticker-festive bg-[#EDE9FE] text-[#5B21B6] border-[#C4B5FD]',
+    dot: 'bg-[#7C3AED]',
   },
 };
 

@@ -17,9 +17,15 @@ import {
 import RecipeCover from './RecipeCover';
 import {
   buildUnifiedShoppingList,
-  formatCookTime,
   pluralize,
+  copyTextToClipboard,
 } from '../utils/formatters';
+import {
+  t,
+  translateCategory,
+  translateUnit,
+  formatCookTimeLocale,
+} from '../utils/i18n';
 
 export default function FeastAndShoppingView({
   recipes,
@@ -33,7 +39,9 @@ export default function FeastAndShoppingView({
   setCheckedShoppingKeys,
   onOpenRecipe,
   onNotify,
+  lang = 'uk',
 }) {
+  const tr = t(lang);
   const [mobilePanel, setMobilePanel] = useState('shopping'); // 'shopping' | 'feast'
   const [showDishPicker, setShowDishPicker] = useState(false);
   const [newItemName, setNewItemName] = useState('');
@@ -116,7 +124,11 @@ export default function FeastAndShoppingView({
         { recipeId: recipe.id, servings: prev.guests || recipe.servings || 4 },
       ],
     }));
-    onNotify(`«${recipe.title}» додано у святкове меню`);
+    onNotify(
+      lang === 'en'
+        ? `"${recipe.title}" added to feast menu`
+        : `«${recipe.title}» додано у святкове меню`
+    );
   };
 
   const syncAllServingsToGuests = () => {
@@ -126,11 +138,13 @@ export default function FeastAndShoppingView({
       items: prev.items.map((item) => ({ ...item, servings: guests })),
     }));
     onNotify(
-      `Усі страви перераховано на ${guests} ${pluralize(guests, [
-        'гостя',
-        'гостей',
-        'гостей',
-      ])}`
+      lang === 'en'
+        ? `Scaled all dishes for ${guests} ${guests === 1 ? 'guest' : 'guests'}`
+        : `Усі страви перераховано на ${guests} ${pluralize(guests, [
+            'гостя',
+            'гостей',
+            'гостей',
+          ])}`
     );
   };
 
@@ -155,7 +169,7 @@ export default function FeastAndShoppingView({
         name: trimmed,
         amount: newItemAmount.trim(),
         unit: '',
-        source: 'Побутові та інші товари',
+        source: lang === 'en' ? 'Household & extra items' : 'Побутові та додаткові товари',
         checked: false,
       },
       ...prev,
@@ -179,7 +193,11 @@ export default function FeastAndShoppingView({
   const clearPurchased = () => {
     setManualShoppingItems((prev) => prev.filter((i) => !i.checked));
     setCheckedShoppingKeys({});
-    onNotify('Куплені позначки та придбані товари очищено');
+    onNotify(
+      lang === 'en'
+        ? 'Cleared purchased items'
+        : 'Куплені позначки та придбані товари очищено'
+    );
   };
 
   const clearEntireList = () => {
@@ -188,23 +206,29 @@ export default function FeastAndShoppingView({
     setCheckedShoppingKeys({});
     setFeastMenu((prev) => ({ ...prev, items: [] }));
     setConfirmClearAll(false);
-    onNotify('Список покупок повністю очищено');
+    onNotify(
+      lang === 'en'
+        ? 'Shopping list cleared'
+        : 'Список покупок повністю очищено'
+    );
   };
 
   const copyShoppingList = async () => {
     const lines = [];
     lines.push(
       feastMenu.title
-        ? `🛒 Список покупок — ${feastMenu.title}`
-        : '🛒 Список покупок («Шеф-повар Aleks»)'
+        ? `🛒 ${tr.shoppingList} — ${feastMenu.title}`
+        : `🛒 ${tr.shoppingList} (${tr.appName})`
     );
     lines.push('');
 
     if (mergedIngredients.length > 0) {
-      lines.push('Продукти для рецептів:');
+      lines.push(`${tr.recipeProducts}:`);
       mergedIngredients.forEach((item) => {
         const done = checkedShoppingKeys[`auto:${item.key}`];
-        const measure = [item.displayAmount, item.unit].filter(Boolean).join(' ');
+        const measure = [item.displayAmount, translateUnit(item.unit, lang)]
+          .filter(Boolean)
+          .join(' ');
         lines.push(
           `${done ? '✅' : '⬜'} ${item.name}${measure ? ` — ${measure}` : ''}`
         );
@@ -213,9 +237,11 @@ export default function FeastAndShoppingView({
 
     if (manualShoppingItems.length > 0) {
       if (mergedIngredients.length > 0) lines.push('');
-      lines.push('Побутові та додаткові товари:');
+      lines.push(`${tr.householdProducts}:`);
       manualShoppingItems.forEach((item) => {
-        const measure = [item.amount, item.unit].filter(Boolean).join(' ');
+        const measure = [item.amount, translateUnit(item.unit, lang)]
+          .filter(Boolean)
+          .join(' ');
         lines.push(
           `${item.checked ? '✅' : '⬜'} ${item.name}${
             measure ? ` — ${measure}` : ''
@@ -224,11 +250,17 @@ export default function FeastAndShoppingView({
       });
     }
 
-    try {
-      await navigator.clipboard.writeText(lines.join('\n'));
-      onNotify('Список покупок скопійовано!');
-    } catch {
-      onNotify('Не вдалося скопіювати список');
+    const copied = await copyTextToClipboard(lines.join('\n'));
+    if (copied) {
+      onNotify(
+        lang === 'en' ? 'Shopping list copied!' : 'Список покупок скопійовано!'
+      );
+    } else {
+      onNotify(
+        lang === 'en'
+          ? 'Could not copy shopping list'
+          : 'Не вдалося скопіювати список'
+      );
     }
   };
 
@@ -240,7 +272,7 @@ export default function FeastAndShoppingView({
           <div className="flex-1 space-y-2">
             <div className="inline-flex items-center gap-1.5 rounded-full bg-olive-100 px-3 py-1 text-xs font-semibold text-olive-700">
               <Sparkles className="h-3.5 w-3.5" />
-              Список покупок та Застілля
+              {tr.feastPlannerBadge}
             </div>
             <input
               type="text"
@@ -248,7 +280,7 @@ export default function FeastAndShoppingView({
               onChange={(e) =>
                 setFeastMenu((prev) => ({ ...prev, title: e.target.value }))
               }
-              placeholder="Назва події (наприклад: Великдень, День народження)..."
+              placeholder={tr.feastTitlePlaceholder}
               className="w-full bg-transparent font-serif text-xl font-bold text-espresso-900 placeholder:text-espresso-600/40 focus:outline-none sm:text-3xl"
             />
           </div>
@@ -271,10 +303,11 @@ export default function FeastAndShoppingView({
             <div className="flex items-center gap-2 rounded-2xl border border-linen-200 bg-white px-3.5 py-2">
               <Users className="h-4 w-4 text-olive-600" />
               <span className="text-xs font-medium text-espresso-600">
-                Гостей:
+                {tr.guests}
               </span>
               <button
                 type="button"
+                aria-label={lang === 'en' ? 'Decrease guests' : 'Зменшити кількість гостей'}
                 onClick={() =>
                   setFeastMenu((prev) => ({
                     ...prev,
@@ -290,6 +323,7 @@ export default function FeastAndShoppingView({
               </span>
               <button
                 type="button"
+                aria-label={lang === 'en' ? 'Increase guests' : 'Збільшити кількість гостей'}
                 onClick={() =>
                   setFeastMenu((prev) => ({
                     ...prev,
@@ -308,7 +342,7 @@ export default function FeastAndShoppingView({
                 onClick={syncAllServingsToGuests}
                 className="rounded-2xl bg-olive-600 px-3.5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-olive-700"
               >
-                Перерахувати під гостей
+                {tr.scaleForGuests}
               </button>
             )}
           </div>
@@ -327,7 +361,9 @@ export default function FeastAndShoppingView({
           }`}
         >
           <ShoppingBag className="h-4 w-4 shrink-0" />
-          <span>Покупки ({totalShoppingCount - checkedCount})</span>
+          <span>
+            {tr.navFeastShort} ({totalShoppingCount - checkedCount})
+          </span>
         </button>
         <button
           type="button"
@@ -339,7 +375,9 @@ export default function FeastAndShoppingView({
           }`}
         >
           <UtensilsCrossed className="h-4 w-4 shrink-0" />
-          <span>Меню ({plannedDishes.length})</span>
+          <span>
+            {lang === 'en' ? 'Menu' : 'Меню'} ({plannedDishes.length})
+          </span>
         </button>
       </div>
 
@@ -355,11 +393,10 @@ export default function FeastAndShoppingView({
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <h2 className="font-serif text-xl font-bold text-espresso-900 sm:text-2xl">
-                  Список покупок
+                  {tr.shoppingList}
                 </h2>
                 <p className="mt-0.5 text-xs text-espresso-600">
-                  Однакові інгредієнти з різних рецептів автоматично
-                  підсумовуються
+                  {tr.shoppingSub}
                 </p>
               </div>
 
@@ -371,7 +408,7 @@ export default function FeastAndShoppingView({
                     className="inline-flex items-center gap-1.5 rounded-xl border border-linen-200 bg-linen-50 px-3 py-2 text-xs font-semibold text-espresso-800 hover:bg-linen-100"
                   >
                     <Copy className="h-3.5 w-3.5 text-terracotta-500" />
-                    Копіювати
+                    {tr.copy}
                   </button>
                 )}
                 {checkedCount > 0 && (
@@ -381,7 +418,7 @@ export default function FeastAndShoppingView({
                     className="inline-flex items-center gap-1.5 rounded-xl border border-olive-200 bg-olive-50 px-3 py-2 text-xs font-semibold text-olive-700 hover:bg-olive-100"
                   >
                     <CheckCheck className="h-3.5 w-3.5" />
-                    Очистити куплені
+                    {tr.clearBought}
                   </button>
                 )}
                 {totalShoppingCount > 0 && !confirmClearAll && (
@@ -391,7 +428,7 @@ export default function FeastAndShoppingView({
                     className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-white px-3 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-50"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
-                    Очистити список
+                    {tr.clearList}
                   </button>
                 )}
               </div>
@@ -400,7 +437,7 @@ export default function FeastAndShoppingView({
             {confirmClearAll && (
               <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-2.5">
                 <span className="text-xs font-semibold text-rose-800">
-                  Очистити весь список покупок і страви з меню?
+                  {tr.clearListConfirm}
                 </span>
                 <div className="flex items-center gap-2">
                   <button
@@ -408,14 +445,14 @@ export default function FeastAndShoppingView({
                     onClick={clearEntireList}
                     className="rounded-xl bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-700"
                   >
-                    Так, очистити
+                    {tr.yesClear}
                   </button>
                   <button
                     type="button"
                     onClick={() => setConfirmClearAll(false)}
                     className="rounded-xl bg-white px-3 py-1.5 text-xs font-semibold text-espresso-700"
                   >
-                    Скасувати
+                    {tr.cancel}
                   </button>
                 </div>
               </div>
@@ -425,7 +462,7 @@ export default function FeastAndShoppingView({
             {standaloneAddedRecipes.length > 0 && (
               <div className="mt-4 flex flex-wrap items-center gap-2">
                 <span className="text-[11px] font-semibold uppercase tracking-wide text-espresso-600">
-                  Додані рецепти:
+                  {tr.addedRecipes}
                 </span>
                 {standaloneAddedRecipes.map((entry) => (
                   <span
@@ -433,12 +470,12 @@ export default function FeastAndShoppingView({
                     className="inline-flex items-center gap-1.5 rounded-full border border-terracotta-200 bg-terracotta-50 px-3 py-1 text-xs font-semibold text-terracotta-700"
                   >
                     <span>
-                      {entry.recipeTitle} ({entry.servings} порц.)
+                      {entry.recipeTitle} ({entry.servings} {tr.servingsShort})
                     </span>
                     <button
                       type="button"
                       onClick={() => removeStandaloneRecipeEntry(entry.recipeId)}
-                      title="Прибрати інгредієнти цього рецепта"
+                      title={tr.delete}
                       className="rounded-full p-0.5 hover:bg-terracotta-100"
                     >
                       <X className="h-3 w-3" />
@@ -452,9 +489,7 @@ export default function FeastAndShoppingView({
             {totalShoppingCount > 0 && (
               <div className="mt-4">
                 <div className="mb-1.5 flex items-center justify-between text-xs font-medium text-espresso-600">
-                  <span>
-                    Куплено {checkedCount} із {totalShoppingCount}
-                  </span>
+                  <span>{tr.boughtCount(checkedCount, totalShoppingCount)}</span>
                   <span>
                     {Math.round((checkedCount / totalShoppingCount) * 100)}%
                   </span>
@@ -479,7 +514,7 @@ export default function FeastAndShoppingView({
                 type="text"
                 value={newItemName}
                 onChange={(e) => setNewItemName(e.target.value)}
-                placeholder="Додати побутові товари (серветки, вода...)"
+                placeholder={tr.householdPlaceholder}
                 className="w-full rounded-xl border border-linen-200 bg-linen-50/70 px-3.5 py-2.5 text-sm text-espresso-900 placeholder:text-espresso-600/50 focus:border-terracotta-400 focus:bg-white focus:outline-none sm:flex-1"
               />
               <div className="grid grid-cols-2 gap-2 sm:flex sm:shrink-0">
@@ -487,7 +522,7 @@ export default function FeastAndShoppingView({
                   type="text"
                   value={newItemAmount}
                   onChange={(e) => setNewItemAmount(e.target.value)}
-                  placeholder="К-сть (2 шт.)"
+                  placeholder={tr.qtyPlaceholder}
                   className="w-full rounded-xl border border-linen-200 bg-linen-50/70 px-3 py-2.5 text-sm text-espresso-900 placeholder:text-espresso-600/50 focus:border-terracotta-400 focus:bg-white focus:outline-none sm:w-28"
                 />
                 <button
@@ -495,7 +530,7 @@ export default function FeastAndShoppingView({
                   className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-terracotta-500 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-terracotta-600"
                 >
                   <Plus className="h-4 w-4 shrink-0" />
-                  <span>Додати</span>
+                  <span>{tr.addBtn}</span>
                 </button>
               </div>
             </form>
@@ -505,12 +540,10 @@ export default function FeastAndShoppingView({
               <div className="mt-6 rounded-2xl bg-linen-50 p-8 text-center">
                 <ShoppingBag className="mx-auto h-9 w-9 text-linen-300" />
                 <p className="mt-2 text-sm font-semibold text-espresso-800">
-                  Список покупок порожній
+                  {tr.shoppingEmptyTitle}
                 </p>
                 <p className="mt-1 text-xs text-espresso-600">
-                  Додайте страви до святкового меню, натисніть «Додати
-                  інгредієнти до списку покупок» на сторінці рецепта або запишіть
-                  побутові товари вище.
+                  {tr.shoppingEmptySub}
                 </p>
               </div>
             ) : (
@@ -519,13 +552,16 @@ export default function FeastAndShoppingView({
                 {mergedIngredients.length > 0 && (
                   <div>
                     <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-olive-700">
-                      Продукти для рецептів ({mergedIngredients.length})
+                      {tr.recipeProducts} ({mergedIngredients.length})
                     </h3>
                     <ul className="divide-y divide-linen-100">
                       {mergedIngredients.map((item) => {
                         const checked =
                           !!checkedShoppingKeys[`auto:${item.key}`];
-                        const measure = [item.displayAmount, item.unit]
+                        const measure = [
+                          item.displayAmount,
+                          translateUnit(item.unit, lang),
+                        ]
                           .filter(Boolean)
                           .join(' ');
                         return (
@@ -585,7 +621,7 @@ export default function FeastAndShoppingView({
                 {manualShoppingItems.length > 0 && (
                   <div>
                     <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-terracotta-700">
-                      Побутові та додаткові товари ({manualShoppingItems.length})
+                      {tr.householdProducts} ({manualShoppingItems.length})
                     </h3>
                     <ul className="divide-y divide-linen-100">
                       {manualShoppingItems.map((item) => {
@@ -647,7 +683,8 @@ export default function FeastAndShoppingView({
                                 type="button"
                                 onClick={() => deleteManualItem(item.id)}
                                 className="rounded-lg p-1 text-espresso-600/60 hover:bg-rose-50 hover:text-rose-600"
-                                title="Видалити"
+                                title={tr.delete}
+                                aria-label={tr.delete}
                               >
                                 <Trash2 className="h-4 w-4" />
                               </button>
@@ -672,13 +709,18 @@ export default function FeastAndShoppingView({
           <div className="flex items-center justify-between">
             <div>
               <h2 className="font-serif text-xl font-bold text-espresso-900">
-                Святкове меню
+                {tr.feastMenu}
               </h2>
               <p className="text-xs text-espresso-600">
-                {plannedDishes.length}{' '}
-                {pluralize(plannedDishes.length, ['страва', 'страви', 'страв'])}
+                {lang === 'en'
+                  ? `${plannedDishes.length} ${plannedDishes.length === 1 ? 'dish' : 'dishes'}`
+                  : `${plannedDishes.length} ${pluralize(plannedDishes.length, ['страва', 'страви', 'страв'])}`}
                 {totalCookMinutes > 0 && (
-                  <> · загальний час ~{formatCookTime(totalCookMinutes)}</>
+                  <>
+                    {' '}
+                    · {lang === 'en' ? 'total' : 'загальний час'} ~
+                    {formatCookTimeLocale(totalCookMinutes, lang)}
+                  </>
                 )}
               </p>
             </div>
@@ -688,7 +730,7 @@ export default function FeastAndShoppingView({
               className="inline-flex items-center gap-1.5 rounded-xl bg-terracotta-50 px-3 py-2 text-xs font-semibold text-terracotta-700 hover:bg-terracotta-100"
             >
               <Plus className="h-3.5 w-3.5" />
-              Додати страву
+              {tr.addDish}
             </button>
           </div>
 
@@ -697,19 +739,19 @@ export default function FeastAndShoppingView({
             <div className="rounded-2xl border border-terracotta-200 bg-terracotta-50/50 p-4">
               <div className="mb-2.5 flex items-center justify-between">
                 <span className="text-xs font-bold uppercase tracking-wide text-terracotta-700">
-                  Оберіть страву з вашої книги
+                  {tr.chooseDish}
                 </span>
                 <button
                   type="button"
                   onClick={() => setShowDishPicker(false)}
                   className="text-xs font-semibold text-espresso-600 hover:text-espresso-900"
                 >
-                  Закрити
+                  {tr.close}
                 </button>
               </div>
               {availableToAdd.length === 0 ? (
                 <p className="text-xs text-espresso-600">
-                  Усі ваші рецепти вже додано до цього святкового меню!
+                  {tr.allDishesAdded}
                 </p>
               ) : (
                 <div className="max-h-56 space-y-2 overflow-y-auto pr-1">
@@ -725,7 +767,8 @@ export default function FeastAndShoppingView({
                           {r.title}
                         </p>
                         <p className="text-[11px] text-espresso-600">
-                          {r.category} · {formatCookTime(r.cookTime)}
+                          {translateCategory(r.category, lang)} ·{' '}
+                          {formatCookTimeLocale(r.cookTime, lang)}
                         </p>
                       </div>
                       <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-olive-100 text-olive-700">
@@ -743,11 +786,10 @@ export default function FeastAndShoppingView({
             <div className="rounded-3xl border border-dashed border-linen-300 bg-white/70 p-8 text-center">
               <UtensilsCrossed className="mx-auto h-9 w-9 text-linen-300" />
               <h3 className="mt-3 font-serif text-lg font-bold text-espresso-900">
-                Меню поки порожнє
+                {tr.menuEmptyTitle}
               </h3>
               <p className="mt-1 text-sm text-espresso-600">
-                Додайте страви з рецептів, щоб автоматично сформувати список
-                покупок для застілля.
+                {tr.menuEmptySub}
               </p>
               <button
                 type="button"
@@ -755,7 +797,7 @@ export default function FeastAndShoppingView({
                 className="mt-4 inline-flex items-center gap-1.5 rounded-2xl bg-terracotta-500 px-4 py-2.5 text-xs font-semibold text-white hover:bg-terracotta-600"
               >
                 <Plus className="h-4 w-4" />
-                Обрати страви
+                {tr.pickDishes}
               </button>
             </div>
           ) : (
@@ -789,25 +831,27 @@ export default function FeastAndShoppingView({
                     <div className="mt-1 flex items-center gap-2.5 text-xs text-espresso-600">
                       <span className="inline-flex items-center gap-1">
                         <Clock className="h-3.5 w-3.5 text-terracotta-500" />
-                        {formatCookTime(recipe.cookTime)}
+                        {formatCookTimeLocale(recipe.cookTime, lang)}
                       </span>
-                      <span>· {recipe.category}</span>
+                      <span>· {translateCategory(recipe.category, lang)}</span>
                     </div>
 
                     <div className="mt-2 flex items-center justify-between">
                       <div className="inline-flex items-center gap-1.5 rounded-xl bg-linen-100 px-2 py-1">
                         <button
                           type="button"
+                          aria-label={lang === 'en' ? 'Decrease servings' : 'Зменшити кількість порцій'}
                           onClick={() => updateDishServings(recipe.id, -1)}
                           className="flex h-5 w-5 items-center justify-center rounded-md bg-white text-espresso-800 shadow-sm hover:bg-linen-50"
                         >
                           <Minus className="h-3 w-3" />
                         </button>
                         <span className="px-1 text-xs font-semibold text-espresso-900">
-                          {servings} порц.
+                          {servings} {tr.servingsShort}
                         </span>
                         <button
                           type="button"
+                          aria-label={lang === 'en' ? 'Increase servings' : 'Збільшити кількість порцій'}
                           onClick={() => updateDishServings(recipe.id, 1)}
                           className="flex h-5 w-5 items-center justify-center rounded-md bg-white text-espresso-800 shadow-sm hover:bg-linen-50"
                         >
@@ -818,7 +862,8 @@ export default function FeastAndShoppingView({
                       <button
                         type="button"
                         onClick={() => removeDishFromFeast(recipe.id)}
-                        title="Прибрати з меню"
+                        title={lang === 'en' ? 'Remove from menu' : 'Прибрати з меню'}
+                        aria-label={lang === 'en' ? 'Remove from menu' : 'Прибрати з меню'}
                         className="rounded-lg p-1.5 text-espresso-600 hover:bg-rose-50 hover:text-rose-600"
                       >
                         <Trash2 className="h-4 w-4" />

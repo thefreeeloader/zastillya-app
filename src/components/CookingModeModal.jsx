@@ -10,47 +10,55 @@ import {
   Check,
   ListChecks,
 } from 'lucide-react';
-import { scaleIngredientAmount, playTimerChime } from '../utils/formatters';
+import {
+  scaleIngredientAmount,
+  extractStepDurationSeconds,
+  formatCountdown,
+  triggerTimerAlarm,
+} from '../utils/formatters';
+import { t, translateUnit } from '../utils/i18n';
 
-export default function CookingModeModal({ recipe, servings, onClose }) {
+export default function CookingModeModal({
+  recipe,
+  servings,
+  onClose,
+  lang = 'uk',
+}) {
+  const tr = t(lang);
   const steps = recipe.steps || [];
   const [currentIndex, setCurrentIndex] = useState(0);
   const [showIngredients, setShowIngredients] = useState(false);
 
   const currentStep = steps[currentIndex] || { text: '', timerMinutes: 0 };
-  const initialSeconds = (Number(currentStep.timerMinutes) || 0) * 60;
+  const initialSeconds = extractStepDurationSeconds(currentStep);
 
   const [secondsLeft, setSecondsLeft] = useState(initialSeconds);
   const [timerRunning, setTimerRunning] = useState(false);
   const [timerFinished, setTimerFinished] = useState(false);
 
   useEffect(() => {
-    const mins = Number(steps[currentIndex]?.timerMinutes) || 0;
-    setSecondsLeft(mins * 60);
+    const detected = extractStepDurationSeconds(steps[currentIndex]);
+    setSecondsLeft(detected);
     setTimerRunning(false);
     setTimerFinished(false);
   }, [currentIndex, steps]);
 
+  // Чистий 1-секундний інтервал (без побічних ефектів у state updater та без перестворення щосекунди)
   useEffect(() => {
     if (!timerRunning) return;
-    if (secondsLeft <= 0) {
-      setTimerRunning(false);
-      setTimerFinished(true);
-      playTimerChime();
-      return;
-    }
     const id = setInterval(() => {
-      setSecondsLeft((prev) => {
-        if (prev <= 1) {
-          setTimerRunning(false);
-          setTimerFinished(true);
-          playTimerChime();
-          return 0;
-        }
-        return prev - 1;
-      });
+      setSecondsLeft((prev) => Math.max(0, prev - 1));
     }, 1000);
     return () => clearInterval(id);
+  }, [timerRunning]);
+
+  // Реакція на завершення таймера (сумісно з React 18): звук + вібрація
+  useEffect(() => {
+    if (timerRunning && secondsLeft === 0) {
+      setTimerRunning(false);
+      setTimerFinished(true);
+      triggerTimerAlarm();
+    }
   }, [timerRunning, secondsLeft]);
 
   useEffect(() => {
@@ -67,12 +75,6 @@ export default function CookingModeModal({ recipe, servings, onClose }) {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [currentIndex, steps.length, onClose]);
 
-  const formatTimer = (sec) => {
-    const m = Math.floor(sec / 60);
-    const s = sec % 60;
-    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-  };
-
   const progressPercent = steps.length
     ? Math.round(((currentIndex + 1) / steps.length) * 100)
     : 100;
@@ -84,7 +86,7 @@ export default function CookingModeModal({ recipe, servings, onClose }) {
         <div className="flex items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="min-w-0">
             <p className="text-xs font-semibold uppercase tracking-wider text-terracotta-500">
-              Режим готування
+              {tr.cookingMode}
             </p>
             <h2 className="truncate font-serif text-lg font-bold text-espresso-900 sm:text-xl">
               {recipe.title}
@@ -102,12 +104,12 @@ export default function CookingModeModal({ recipe, servings, onClose }) {
               }`}
             >
               <ListChecks className="h-4 w-4 shrink-0" />
-              <span>Інгредієнти</span>
+              <span>{tr.ingredients}</span>
             </button>
             <button
               type="button"
               onClick={onClose}
-              aria-label="Закрити режим готування"
+              aria-label={tr.close}
               className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-linen-200 bg-white text-espresso-700 hover:bg-linen-100"
             >
               <X className="h-5 w-5" />
@@ -128,7 +130,7 @@ export default function CookingModeModal({ recipe, servings, onClose }) {
       <div className="relative flex flex-1 overflow-y-auto">
         <div className="mx-auto flex w-full max-w-3xl flex-col justify-center px-5 py-8 sm:px-8">
           <div className="mb-4 inline-flex w-fit items-center gap-2 rounded-full bg-terracotta-50 px-3.5 py-1 text-xs font-semibold text-terracotta-700">
-            Крок {currentIndex + 1} із {steps.length}
+            {tr.stepOf(currentIndex + 1, steps.length)}
           </div>
 
           <p className="font-serif text-2xl font-semibold leading-relaxed text-espresso-900 sm:text-3xl sm:leading-relaxed">
@@ -150,12 +152,10 @@ export default function CookingModeModal({ recipe, servings, onClose }) {
                 </div>
                 <div>
                   <p className="text-xs font-medium text-espresso-600">
-                    {timerFinished
-                      ? 'Час вийшов! Можна переходити далі'
-                      : 'Кухонний таймер'}
+                    {timerFinished ? tr.timerDone : tr.timerTitle}
                   </p>
                   <p className="font-mono text-2xl font-bold tracking-tight text-espresso-900">
-                    {formatTimer(secondsLeft)}
+                    {formatCountdown(secondsLeft)}
                   </p>
                 </div>
               </div>
@@ -173,7 +173,7 @@ export default function CookingModeModal({ recipe, servings, onClose }) {
                         }}
                         className="rounded-xl border border-linen-200 bg-linen-50 px-2.5 py-1.5 text-xs font-semibold text-espresso-700 hover:bg-linen-100"
                       >
-                        +{m} хв
+                        +{m} {lang === 'en' ? 'min' : 'хв'}
                       </button>
                     ))}
                   </>
@@ -191,12 +191,12 @@ export default function CookingModeModal({ recipe, servings, onClose }) {
                     {timerRunning ? (
                       <>
                         <Pause className="h-4 w-4" />
-                        Пауза
+                        {tr.pause}
                       </>
                     ) : (
                       <>
                         <Play className="h-4 w-4" />
-                        Старт
+                        {tr.start}
                       </>
                     )}
                   </button>
@@ -210,7 +210,8 @@ export default function CookingModeModal({ recipe, servings, onClose }) {
                       setTimerFinished(false);
                       setSecondsLeft(initialSeconds);
                     }}
-                    title="Скинути таймер"
+                    title={tr.reset}
+                    aria-label={tr.reset}
                     className="flex h-9 w-9 items-center justify-center rounded-xl border border-linen-200 text-espresso-700 hover:bg-linen-100"
                   >
                     <RotateCcw className="h-4 w-4" />
@@ -223,14 +224,15 @@ export default function CookingModeModal({ recipe, servings, onClose }) {
 
         {/* Бокова панель інгредієнтів */}
         {showIngredients && (
-          <aside className="fixed inset-y-0 right-0 top-[65px] z-20 w-full max-w-sm overflow-y-auto border-l border-linen-200 bg-white p-5 shadow-card">
+          <aside className="fixed inset-y-0 right-0 top-[calc(4.25rem+env(safe-area-inset-top,0px))] z-20 w-full max-w-sm overflow-y-auto border-l border-linen-200 bg-white p-5 shadow-card">
             <div className="mb-4 flex items-center justify-between">
               <h3 className="font-serif text-lg font-bold text-espresso-900">
-                Інгредієнти ({servings} порц.)
+                {tr.ingredients} ({servings} {tr.servingsShort})
               </h3>
               <button
                 type="button"
                 onClick={() => setShowIngredients(false)}
+                aria-label={tr.close}
                 className="rounded-lg p-1 text-espresso-600 hover:bg-linen-100"
               >
                 <X className="h-4 w-4" />
@@ -250,7 +252,9 @@ export default function CookingModeModal({ recipe, servings, onClose }) {
                   >
                     <span className="text-espresso-800">{ing.name}</span>
                     <span className="shrink-0 font-semibold text-terracotta-600">
-                      {[amount, ing.unit].filter(Boolean).join(' ')}
+                      {[amount, translateUnit(ing.unit, lang)]
+                        .filter(Boolean)
+                        .join(' ')}
                     </span>
                   </li>
                 );
@@ -270,7 +274,7 @@ export default function CookingModeModal({ recipe, servings, onClose }) {
             className="inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border border-linen-200 px-4 py-3 text-sm font-semibold text-espresso-800 transition-colors hover:bg-linen-100 disabled:cursor-not-allowed disabled:opacity-40"
           >
             <ChevronLeft className="h-4 w-4 shrink-0" />
-            <span>Назад</span>
+            <span>{tr.back}</span>
           </button>
 
           {currentIndex < steps.length - 1 ? (
@@ -279,7 +283,7 @@ export default function CookingModeModal({ recipe, servings, onClose }) {
               onClick={() => setCurrentIndex((i) => i + 1)}
               className="inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl bg-espresso-900 px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-espresso-800"
             >
-              <span>Наступний крок</span>
+              <span>{tr.nextStep}</span>
               <ChevronRight className="h-4 w-4 shrink-0" />
             </button>
           ) : (
@@ -289,7 +293,7 @@ export default function CookingModeModal({ recipe, servings, onClose }) {
               className="inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl bg-olive-600 px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-olive-700"
             >
               <Check className="h-4 w-4 shrink-0" />
-              <span>Готово! Смачного</span>
+              <span>{tr.finishCooking}</span>
             </button>
           )}
         </div>

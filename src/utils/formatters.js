@@ -221,7 +221,7 @@ export function buildFeastShoppingItems(feastItems, recipes) {
 }
 
 /**
- * Орієнтовний обсяг зайнятої пам'яті localStorage додатком «Застілля» у КБ
+ * Орієнтовний обсяг зайнятої пам'яті localStorage додатком «Книга смаків» у КБ
  */
 export function getLocalStorageUsageKb() {
   try {
@@ -291,10 +291,10 @@ export function compressImageFile(file, maxWidth = 800, maxKb = 140) {
 }
 
 /**
- * Форматування рецепта у зручний текст для копіювання / надсилання в месенджер
+ * Форматування рецепта у зручний текст для надсилання в месенджери (Telegram, Viber, WhatsApp)
  */
 export function formatRecipeAsText(recipe, targetServings = recipe.servings) {
-  const ingLines = recipe.ingredients
+  const ingLines = (recipe.ingredients || [])
     .map((ing) => {
       const qty = scaleIngredientAmount(ing.amount, recipe.servings, targetServings);
       const measure = [qty, ing.unit].filter(Boolean).join(' ');
@@ -302,57 +302,177 @@ export function formatRecipeAsText(recipe, targetServings = recipe.servings) {
     })
     .join('\n');
 
-  const stepLines = recipe.steps
+  const stepLines = (recipe.steps || [])
     .map((step, i) => `${i + 1}. ${step.text}`)
     .join('\n');
 
-  const metaParts = [
-    `Категорія: ${recipe.category}`,
-    `Час: ${formatCookTime(recipe.cookTime)}`,
-    `Порцій: ${targetServings}`,
-    Number(recipe.calories) > 0 ? `Калорійність: ${recipe.calories} ккал/порц.` : '',
-  ].filter(Boolean);
-
   return [
     `🍽️ ${recipe.title}`,
-    metaParts.join(' | '),
+    `⏱ Час приготування: ${formatCookTime(recipe.cookTime)} | 👥 Порцій: ${targetServings}`,
     '',
-    'Інгредієнти:',
+    '📝 Інгредієнти:',
     ingLines,
     '',
-    'Приготування:',
+    '👩‍🍳 Приготування:',
     stepLines,
-    recipe.notes ? `\n💡 Порада: ${recipe.notes}` : '',
-    '\nЗбережено у додатку «Шеф-повар Aleks»',
+    recipe.notes ? `\n💡 Секрет: ${recipe.notes}` : '',
+    '',
+    'Збережено в додатку "Книга смаків"',
   ]
-    .filter(Boolean)
+    .filter((line) => line !== null && line !== undefined)
     .join('\n');
 }
 
 /**
- * Простий м'який звуковий сигнал для кухонного таймера (Web Audio API)
+ * Автоматичне розпізнавання згадок часу у тексті кроку приготування (сек, хв, год)
+ * Приклади: "25 хвилин", "15 хв", "3–4 хвилини", "1 годину", "1 год 20 хв", "30 сек"
+ */
+export function extractStepDurationSeconds(step) {
+  const text = typeof step === 'string' ? step : step?.text || '';
+  const explicitMin =
+    typeof step === 'object' ? Number(step?.timerMinutes) || 0 : 0;
+
+  let totalSeconds = 0;
+
+  if (text) {
+    const parseNum = (raw) => Number(String(raw || '0').replace(',', '.')) || 0;
+
+    // Години (напр. "1 годину", "1,5 год", "2 години", "1 hour")
+    const hourMatch = text.match(
+      /(\d+(?:[.,]\d+)?)(?:\s*[-–—]\s*(\d+(?:[.,]\d+)?))?\s*(?:год(?:ин[иу]?|\.)?|час(?:а|ов)?|hours?|hrs?)(?!\p{L})/iu
+    );
+    if (hourMatch) {
+      const val = parseNum(hourMatch[2] || hourMatch[1]);
+      totalSeconds += Math.round(val * 3600);
+    }
+
+    // Хвилини (напр. "25 хвилин", "15 хв", "3–4 хвилини", "10 min")
+    const minMatch = text.match(
+      /(\d+(?:[.,]\d+)?)(?:\s*[-–—]\s*(\d+(?:[.,]\d+)?))?\s*(?:хв(?:илин[иу]?|\.)?|мин(?:ут[ыу]?|\.)?|mins?|minutes?)(?!\p{L})/iu
+    );
+    if (minMatch) {
+      const val = parseNum(minMatch[2] || minMatch[1]);
+      totalSeconds += Math.round(val * 60);
+    }
+
+    // Секунди (напр. "30 сек", "45 секунд", "20 sec")
+    const secMatch = text.match(
+      /(\d+(?:[.,]\d+)?)(?:\s*[-–—]\s*(\d+(?:[.,]\d+)?))?\s*(?:сек(?:унд[иу]?|\.)?|secs?|seconds?)(?!\p{L})/iu
+    );
+    if (secMatch) {
+      const val = parseNum(secMatch[2] || secMatch[1]);
+      totalSeconds += Math.round(val);
+    }
+  }
+
+  if (totalSeconds > 0) {
+    return Math.min(totalSeconds, 12 * 3600);
+  }
+  if (explicitMin > 0) {
+    return Math.round(explicitMin * 60);
+  }
+  return 0;
+}
+
+/**
+ * Форматування таймера зворотного відліку: 1500 -> "25:00", 3665 -> "01:01:05"
+ */
+export function formatCountdown(totalSeconds) {
+  const sec = Math.max(0, Math.round(Number(totalSeconds) || 0));
+  const h = Math.floor(sec / 3600);
+  const m = Math.floor((sec % 3600) / 60);
+  const s = sec % 60;
+  if (h > 0) {
+    return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(
+      s
+    ).padStart(2, '0')}`;
+  }
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
+/**
+ * Приємний звуковий сигнал (Web Audio API) для кухонного таймера
  */
 export function playTimerChime() {
   try {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) return;
     const ctx = new AudioCtx();
-    const notes = [523.25, 659.25, 783.99];
-    notes.forEach((freq, idx) => {
+    if (ctx.state === 'suspended') {
+      ctx.resume().catch(() => {});
+    }
+    // Два м'які мелодійні акорди, добре чутні на кухні
+    const pattern = [
+      { freq: 587.33, offset: 0 },
+      { freq: 739.99, offset: 0.14 },
+      { freq: 880.0, offset: 0.28 },
+      { freq: 587.33, offset: 0.72 },
+      { freq: 739.99, offset: 0.86 },
+      { freq: 880.0, offset: 1.0 },
+    ];
+    pattern.forEach(({ freq, offset }) => {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
-      osc.type = 'sine';
+      osc.type = 'triangle';
       osc.frequency.value = freq;
-      const start = ctx.currentTime + idx * 0.16;
+      const start = ctx.currentTime + offset;
       gain.gain.setValueAtTime(0.001, start);
-      gain.gain.exponentialRampToValueAtTime(0.18, start + 0.03);
-      gain.gain.exponentialRampToValueAtTime(0.001, start + 0.55);
+      gain.gain.exponentialRampToValueAtTime(0.22, start + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + 0.45);
       osc.connect(gain);
       gain.connect(ctx.destination);
       osc.start(start);
-      osc.stop(start + 0.6);
+      osc.stop(start + 0.48);
     });
   } catch {
     // Ігноруємо, якщо браузер заблокував звук
+  }
+}
+
+/**
+ * Повний сигнал завершення таймера: звук (Web Audio API) + вібрація Android
+ */
+export function triggerTimerAlarm() {
+  playTimerChime();
+  try {
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      navigator.vibrate([500, 200, 500, 200, 500]);
+    }
+  } catch {
+    // Ігноруємо на пристроях без підтримки вібрації
+  }
+}
+
+/**
+ * Надійне копіювання тексту у буфер обміну з фолбеком для Android WebView
+ */
+export async function copyTextToClipboard(text) {
+  if (
+    typeof navigator !== 'undefined' &&
+    navigator.clipboard &&
+    typeof navigator.clipboard.writeText === 'function'
+  ) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      // Переходимо до фолбеку через textarea
+    }
+  }
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    ta.style.pointerEvents = 'none';
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(ta);
+    return Boolean(ok);
+  } catch {
+    return false;
   }
 }
