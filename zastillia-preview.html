@@ -1011,6 +1011,31 @@
         } catch {}
       }
 
+      async function copyTextToClipboard(text) {
+        if (typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          try {
+            await navigator.clipboard.writeText(text);
+            return true;
+          } catch {}
+        }
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          ta.style.pointerEvents = 'none';
+          document.body.appendChild(ta);
+          ta.focus();
+          ta.select();
+          const ok = document.execCommand('copy');
+          document.body.removeChild(ta);
+          return Boolean(ok);
+        } catch {
+          return false;
+        }
+      }
+
       /* ================= ЛОКАЛІЗАЦІЯ (УКРАЇНСЬКА / ENGLISH) ================= */
       const TRANSLATIONS = {
         uk: {
@@ -1036,7 +1061,12 @@
           sortTitle: 'За назвою',
           contains: 'Містить',
           nothingFound: 'Нічого не знайдено',
+          emptyBookDesc: 'Ваша книга рецептів поки що порожня. Додайте першу страву або відновіть стартові рецепти.',
           emptyFilterDesc: 'Спробуйте змінити запит або обрати іншу категорію.',
+          resetFilters: 'Скинути фільтри',
+          restoreDemo: 'Відновити стартові рецепти',
+          addRecipe: 'Додати рецепт',
+          close: 'Закрити',
           kcal: 'ккал',
           perServing: '/ порція',
           servingsShort: 'порц.',
@@ -1147,7 +1177,7 @@
           yesClear: 'Так, очистити',
           addedRecipes: 'Додані рецепти:',
           boughtCount: (a, b) => `Куплено ${a} із ${b}`,
-          householdPlaceholder: 'Додати побутові товари (серветки, вода...)',
+          householdPlaceholder: 'Побутові товари (серветки, вода...)',
           qtyPlaceholder: 'К-сть',
           addBtn: 'Додати',
           shoppingEmptyTitle: 'Список покупок порожній',
@@ -1218,7 +1248,12 @@
           sortTitle: 'By Name',
           contains: 'Contains',
           nothingFound: 'Nothing found',
+          emptyBookDesc: 'Your recipe book is empty. Add your first dish or restore the starter recipes.',
           emptyFilterDesc: 'Try a different search query or select another category.',
+          resetFilters: 'Reset filters',
+          restoreDemo: 'Restore starter recipes',
+          addRecipe: 'Add Recipe',
+          close: 'Close',
           kcal: 'kcal',
           perServing: '/ serving',
           servingsShort: 'serv.',
@@ -1329,7 +1364,7 @@
           yesClear: 'Yes, clear',
           addedRecipes: 'Added recipes:',
           boughtCount: (a, b) => `Bought ${a} of ${b}`,
-          householdPlaceholder: 'Add household items (napkins, water...)',
+          householdPlaceholder: 'Household items (napkins, water...)',
           qtyPlaceholder: 'Qty',
           addBtn: 'Add',
           shoppingEmptyTitle: 'Shopping list is empty',
@@ -1624,32 +1659,33 @@
         const [idx, setIdx] = useState(0);
         const [showIng, setShowIng] = useState(false);
         const cur = steps[idx] || { text: '', timerMinutes: 0 };
-        const initSec = (Number(cur.timerMinutes) || 0) * 60;
+        const initSec = extractStepDurationSeconds(cur);
         const [secLeft, setSecLeft] = useState(initSec);
         const [running, setRunning] = useState(false);
         const [done, setDone] = useState(false);
 
         useEffect(() => {
-          setSecLeft((Number(steps[idx]?.timerMinutes) || 0) * 60);
+          setSecLeft(extractStepDurationSeconds(steps[idx]));
           setRunning(false);
           setDone(false);
         }, [idx, steps]);
 
         useEffect(() => {
           if (!running) return;
-          if (secLeft <= 0) {
-            setRunning(false); setDone(true); playTimerChime(); return;
-          }
           const t = setInterval(() => {
-            setSecLeft((p) => {
-              if (p <= 1) { setRunning(false); setDone(true); playTimerChime(); return 0; }
-              return p - 1;
-            });
+            setSecLeft((p) => Math.max(0, p - 1));
           }, 1000);
           return () => clearInterval(t);
+        }, [running]);
+
+        useEffect(() => {
+          if (running && secLeft === 0) {
+            setRunning(false);
+            setDone(true);
+            triggerTimerAlarm();
+          }
         }, [running, secLeft]);
 
-        const fmt = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
         const pct = steps.length ? Math.round(((idx + 1) / steps.length) * 100) : 100;
 
         return (
@@ -1665,7 +1701,7 @@
                     <Icon name="ListChecks" className="h-4 w-4" />
                     <span>{tr.ingredients}</span>
                   </button>
-                  <button type="button" onClick={onClose} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-linen-200 bg-white text-espresso-700 hover:bg-linen-100">
+                  <button type="button" onClick={onClose} aria-label={tr.close} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-linen-200 bg-white text-espresso-700 hover:bg-linen-100">
                     <Icon name="X" className="h-5 w-5" />
                   </button>
                 </div>
@@ -1691,7 +1727,7 @@
                       </div>
                       <div>
                         <p className="text-xs font-medium text-espresso-600">{done ? tr.timerDone : tr.timerTitle}</p>
-                        <p className="font-mono text-2xl font-bold">{fmt(secLeft)}</p>
+                        <p className="font-mono text-2xl font-bold">{formatCountdown(secLeft)}</p>
                       </div>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
@@ -1707,7 +1743,7 @@
                         </button>
                       )}
                       {(secLeft !== initSec || done) && (
-                        <button type="button" onClick={() => { setRunning(false); setDone(false); setSecLeft(initSec); }} className="flex h-9 w-9 items-center justify-center rounded-xl border border-linen-200 text-espresso-700 hover:bg-linen-100">
+                        <button type="button" onClick={() => { setRunning(false); setDone(false); setSecLeft(initSec); }} title={tr.reset} aria-label={tr.reset} className="flex h-9 w-9 items-center justify-center rounded-xl border border-linen-200 text-espresso-700 hover:bg-linen-100">
                           <Icon name="RotateCcw" className="h-4 w-4" />
                         </button>
                       )}
@@ -1717,10 +1753,10 @@
               </div>
 
               {showIng && (
-                <aside className="fixed inset-y-0 right-0 top-[65px] z-20 w-full max-w-sm overflow-y-auto border-l border-linen-200 bg-white p-5 shadow-card">
+                <aside className="fixed inset-y-0 right-0 top-[calc(4.25rem+env(safe-area-inset-top,0px))] z-20 w-full max-w-sm overflow-y-auto border-l border-linen-200 bg-white p-5 shadow-card">
                   <div className="mb-4 flex items-center justify-between">
                     <h3 className="font-serif text-lg font-bold">{tr.ingredients} ({servings} {tr.servingsShort})</h3>
-                    <button type="button" onClick={() => setShowIng(false)} className="rounded-lg p-1 text-espresso-600 hover:bg-linen-100"><Icon name="X" className="h-4 w-4" /></button>
+                    <button type="button" onClick={() => setShowIng(false)} aria-label={tr.close} className="rounded-lg p-1 text-espresso-600 hover:bg-linen-100"><Icon name="X" className="h-4 w-4" /></button>
                   </div>
                   <ul className="space-y-2.5">
                     {recipe.ingredients.map((ing) => (
@@ -1981,22 +2017,10 @@
             }
           }
 
-          try {
-            if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-              await navigator.clipboard.writeText(text);
-            } else {
-              const ta = document.createElement('textarea');
-              ta.value = text;
-              ta.setAttribute('readonly', '');
-              ta.style.position = 'fixed';
-              ta.style.opacity = '0';
-              document.body.appendChild(ta);
-              ta.select();
-              document.execCommand('copy');
-              document.body.removeChild(ta);
-            }
+          const copied = await copyTextToClipboard(text);
+          if (copied) {
             onNotify(tr.shareCopiedToast);
-          } catch {
+          } else {
             onNotify(lang === 'en' ? 'Could not copy text' : 'Не вдалося скопіювати текст');
           }
         };
@@ -2025,7 +2049,11 @@
               unit: ing.unit,
             })),
           });
-          onNotify(`Інгредієнти «${recipe.title}» (${servings} ${pluralize(servings, ['порція', 'порції', 'порцій'])}) додано до списку покупок`);
+          onNotify(
+            lang === 'en'
+              ? `Added "${recipe.title}" (${fmtServLoc(servings, lang)}) to shopping list`
+              : `Інгредієнти «${recipe.title}» (${fmtServLoc(servings, lang)}) додано до списку покупок`
+          );
         };
 
         return (
@@ -2037,7 +2065,7 @@
               </button>
 
               <div className="flex flex-wrap items-center gap-2">
-                <button type="button" onClick={() => onToggleFavorite(recipe.id)} className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-2xl border px-3.5 py-2.5 text-sm font-semibold shadow-soft ${recipe.isFavorite ? 'border-terracotta-500 bg-terracotta-500 text-white' : 'border-linen-200 bg-white text-espresso-700 hover:bg-linen-100'}`}>
+                <button type="button" onClick={() => onToggleFavorite(recipe.id)} aria-label={recipe.isFavorite ? tr.inFavorites : tr.addToFavorites} className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-2xl border px-3.5 py-2.5 text-sm font-semibold shadow-soft ${recipe.isFavorite ? 'border-terracotta-500 bg-terracotta-500 text-white' : 'border-linen-200 bg-white text-espresso-700 hover:bg-linen-100'}`}>
                   <Icon name="Heart" className="h-4 w-4" fill={recipe.isFavorite ? 'currentColor' : 'none'} />
                   <span className="hidden sm:inline">{recipe.isFavorite ? tr.inFavorites : tr.addToFavorites}</span>
                 </button>
@@ -2118,10 +2146,10 @@
                       </div>
                     </div>
                     <div className="flex shrink-0 items-center gap-1.5">
-                      <button type="button" onClick={() => setServings((s) => Math.max(1, s - 1))} aria-label="Decrease servings" className="flex h-11 w-11 items-center justify-center rounded-xl border border-terracotta-200 bg-white hover:bg-terracotta-500 hover:text-white">
+                      <button type="button" onClick={() => setServings((s) => Math.max(1, s - 1))} aria-label={lang === 'en' ? 'Decrease servings' : 'Зменшити кількість порцій'} className="flex h-11 w-11 items-center justify-center rounded-xl border border-terracotta-200 bg-white text-espresso-900 shadow-sm transition-colors hover:bg-terracotta-500 hover:text-white active:scale-95">
                         <Icon name="Minus" className="h-4 w-4" />
                       </button>
-                      <button type="button" onClick={() => setServings((s) => Math.min(40, s + 1))} aria-label="Increase servings" className="flex h-11 w-11 items-center justify-center rounded-xl border border-terracotta-200 bg-white hover:bg-terracotta-500 hover:text-white">
+                      <button type="button" onClick={() => setServings((s) => Math.min(40, s + 1))} aria-label={lang === 'en' ? 'Increase servings' : 'Збільшити кількість порцій'} className="flex h-11 w-11 items-center justify-center rounded-xl border border-terracotta-200 bg-white text-espresso-900 shadow-sm transition-colors hover:bg-terracotta-500 hover:text-white active:scale-95">
                         <Icon name="Plus" className="h-4 w-4" />
                       </button>
                     </div>
@@ -2898,7 +2926,7 @@ ${trimmed}
                   <h2 className="font-serif text-lg font-bold sm:text-xl">{tr.importModalTitle}</h2>
                   <p className="text-xs text-espresso-600">{tr.importModalSub}</p>
                 </div>
-                <button type="button" onClick={onClose} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-linen-200 text-espresso-700 hover:bg-linen-100">
+                <button type="button" onClick={onClose} aria-label={tr.close} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-linen-200 text-espresso-700 hover:bg-linen-100">
                   <Icon name="X" className="h-5 w-5" />
                 </button>
               </div>
@@ -3061,15 +3089,15 @@ ${trimmed}
 
         const submit = (e) => {
           e.preventDefault();
-          if (!title.trim()) return setError('Вкажіть назву страви.');
+          if (!title.trim()) return setError(lang === 'en' ? 'Please enter a dish name.' : 'Вкажіть назву страви.');
           const validIng = ingredients
             .map((i) => ({ ...i, name: i.name.trim(), amount: i.unit === 'за смаком' ? '' : String(i.amount ?? '').trim() }))
             .filter((i) => i.name);
-          if (!validIng.length) return setError('Додайте щонайменше один інгредієнт.');
+          if (!validIng.length) return setError(lang === 'en' ? 'Please add at least one ingredient.' : 'Додайте щонайменше один інгредієнт.');
           const validSteps = steps
             .map((s) => ({ ...s, text: s.text.trim(), timerMinutes: Math.max(0, Number(s.timerMinutes) || 0) }))
             .filter((s) => s.text);
-          if (!validSteps.length) return setError('Опишіть хоча б один крок приготування.');
+          if (!validSteps.length) return setError(lang === 'en' ? 'Please describe at least one cooking step.' : 'Опишіть хоча б один крок приготування.');
 
           onSave({
             id: initialRecipe?.id || `recipe-${Date.now()}`,
@@ -3180,28 +3208,28 @@ ${trimmed}
               </div>
 
               <div>
-                <label className="mb-1.5 block text-xs font-semibold uppercase text-espresso-600">{tr.dishNameLabel}</label>
-                <input type="text" required value={title} onChange={(e) => setTitle(e.target.value)} placeholder={tr.dishNamePlaceholder} className="w-full rounded-xl border border-linen-200 bg-linen-50/70 px-3.5 py-2.5 text-sm focus:border-terracotta-400 focus:bg-white focus:outline-none" />
+                <label htmlFor="recipe-title" className="mb-1.5 block text-xs font-semibold uppercase text-espresso-600">{tr.dishNameLabel}</label>
+                <input id="recipe-title" type="text" required value={title} onChange={(e) => setTitle(e.target.value)} placeholder={tr.dishNamePlaceholder} className="w-full rounded-xl border border-linen-200 bg-linen-50/70 px-3.5 py-2.5 text-sm focus:border-terracotta-400 focus:bg-white focus:outline-none" />
               </div>
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <div>
-                  <label className="mb-1.5 block text-xs font-semibold uppercase text-espresso-600">{tr.categoryLabel}</label>
-                  <select value={category} onChange={(e) => setCategory(e.target.value)} className="w-full rounded-xl border border-linen-200 bg-linen-50/70 px-3 py-2.5 text-sm">
+                  <label htmlFor="recipe-category" className="mb-1.5 block text-xs font-semibold uppercase text-espresso-600">{tr.categoryLabel}</label>
+                  <select id="recipe-category" value={category} onChange={(e) => setCategory(e.target.value)} className="w-full rounded-xl border border-linen-200 bg-linen-50/70 px-3 py-2.5 text-sm">
                     {CATEGORIES.filter((c) => c.id !== 'all').map((c) => <option key={c.id} value={c.id}>{trCat(c.id, lang)}</option>)}
                   </select>
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-xs font-semibold uppercase text-espresso-600">{tr.timeMinLabel}</label>
-                  <input type="number" min="1" required value={cookTime} onChange={(e) => setCookTime(e.target.value)} className="w-full rounded-xl border border-linen-200 bg-linen-50/70 px-3 py-2.5 text-sm" />
+                  <label htmlFor="recipe-cook-time" className="mb-1.5 block text-xs font-semibold uppercase text-espresso-600">{tr.timeMinLabel}</label>
+                  <input id="recipe-cook-time" type="number" min="1" required value={cookTime} onChange={(e) => setCookTime(e.target.value)} className="w-full rounded-xl border border-linen-200 bg-linen-50/70 px-3 py-2.5 text-sm" />
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-xs font-semibold uppercase text-espresso-600">{tr.baseServingsLabel}</label>
-                  <input type="number" min="1" required value={servings} onChange={(e) => setServings(e.target.value)} className="w-full rounded-xl border border-linen-200 bg-linen-50/70 px-3 py-2.5 text-sm" />
+                  <label htmlFor="recipe-servings" className="mb-1.5 block text-xs font-semibold uppercase text-espresso-600">{tr.baseServingsLabel}</label>
+                  <input id="recipe-servings" type="number" min="1" required value={servings} onChange={(e) => setServings(e.target.value)} className="w-full rounded-xl border border-linen-200 bg-linen-50/70 px-3 py-2.5 text-sm" />
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-xs font-semibold uppercase text-espresso-600">{tr.difficultyLabel}</label>
-                  <select value={difficulty} onChange={(e) => setDifficulty(e.target.value)} className="w-full rounded-xl border border-linen-200 bg-linen-50/70 px-3 py-2.5 text-sm">
+                  <label htmlFor="recipe-difficulty" className="mb-1.5 block text-xs font-semibold uppercase text-espresso-600">{tr.difficultyLabel}</label>
+                  <select id="recipe-difficulty" value={difficulty} onChange={(e) => setDifficulty(e.target.value)} className="w-full rounded-xl border border-linen-200 bg-linen-50/70 px-3 py-2.5 text-sm">
                     {DIFFICULTIES.map((d) => <option key={d} value={d}>{trDiff(d, lang)}</option>)}
                   </select>
                 </div>
@@ -3253,15 +3281,15 @@ ${trimmed}
                   <div key={ing.id} className="grid grid-cols-1 gap-2 rounded-2xl border border-linen-100 bg-linen-50/60 p-2.5 sm:grid-cols-12 sm:items-center">
                     <input type="text" value={ing.name} onChange={(e) => setIngredients((p) => p.map((x) => x.id === ing.id ? { ...x, name: e.target.value } : x))} placeholder={tr.productName} className="rounded-xl border border-linen-200 bg-white px-3 py-2 text-sm sm:col-span-5" />
                     <div className="grid grid-cols-2 gap-2 sm:col-span-5 sm:grid-cols-5">
-                      <input type="number" step="any" min="0" disabled={isToTaste} value={isToTaste ? '' : ing.amount} onChange={(e) => setIngredients((p) => p.map((x) => x.id === ing.id ? { ...x, amount: e.target.value } : x))} placeholder={isToTaste ? '—' : tr.quantity} className="rounded-xl border border-linen-200 bg-white px-2.5 py-2 text-sm disabled:bg-linen-100 sm:col-span-2" />
-                      <select value={ing.unit} onChange={(e) => setIngredients((p) => p.map((x) => x.id === ing.id ? { ...x, unit: e.target.value, amount: e.target.value === 'за смаком' ? '' : x.amount } : x))} className="rounded-xl border border-linen-200 bg-white px-2 py-2 text-sm sm:col-span-3">
+                      <input type="text" inputMode="decimal" disabled={isToTaste} value={isToTaste ? '' : ing.amount} onChange={(e) => setIngredients((p) => p.map((x) => x.id === ing.id ? { ...x, amount: e.target.value } : x))} placeholder={isToTaste ? '—' : tr.quantity} aria-label={tr.quantity} className="rounded-xl border border-linen-200 bg-white px-2.5 py-2 text-sm disabled:bg-linen-100 sm:col-span-2" />
+                      <select value={ing.unit} onChange={(e) => setIngredients((p) => p.map((x) => x.id === ing.id ? { ...x, unit: e.target.value, amount: e.target.value === 'за смаком' ? '' : x.amount } : x))} aria-label={tr.unit} className="rounded-xl border border-linen-200 bg-white px-2 py-2 text-sm sm:col-span-3">
                         {unitOpts.map((u) => <option key={u} value={u}>{trUnit(u, lang)}</option>)}
                       </select>
                     </div>
                     <div className="flex items-center justify-end gap-0.5 sm:col-span-2">
-                      <button type="button" disabled={idx === 0} onClick={() => moveItem(setIngredients, idx, -1)} className="rounded-lg p-1.5 text-espresso-600 hover:bg-white disabled:opacity-30"><Icon name="ChevronUp" className="h-4 w-4" /></button>
-                      <button type="button" disabled={idx === ingredients.length - 1} onClick={() => moveItem(setIngredients, idx, 1)} className="rounded-lg p-1.5 text-espresso-600 hover:bg-white disabled:opacity-30"><Icon name="ChevronDown" className="h-4 w-4" /></button>
-                      <button type="button" disabled={ingredients.length === 1} onClick={() => setIngredients((p) => p.filter((x) => x.id !== ing.id))} className="rounded-lg p-1.5 text-rose-600 hover:bg-rose-50 disabled:opacity-30"><Icon name="Trash2" className="h-4 w-4" /></button>
+                      <button type="button" disabled={idx === 0} onClick={() => moveItem(setIngredients, idx, -1)} aria-label={lang === 'en' ? 'Move ingredient up' : 'Перемістити інгредієнт вгору'} className="rounded-lg p-1.5 text-espresso-600 hover:bg-white disabled:opacity-30"><Icon name="ChevronUp" className="h-4 w-4" /></button>
+                      <button type="button" disabled={idx === ingredients.length - 1} onClick={() => moveItem(setIngredients, idx, 1)} aria-label={lang === 'en' ? 'Move ingredient down' : 'Перемістити інгредієнт вниз'} className="rounded-lg p-1.5 text-espresso-600 hover:bg-white disabled:opacity-30"><Icon name="ChevronDown" className="h-4 w-4" /></button>
+                      <button type="button" disabled={ingredients.length === 1} onClick={() => setIngredients((p) => p.filter((x) => x.id !== ing.id))} aria-label={lang === 'en' ? 'Remove ingredient' : 'Видалити інгредієнт'} className="rounded-lg p-1.5 text-rose-600 hover:bg-rose-50 disabled:opacity-30"><Icon name="Trash2" className="h-4 w-4" /></button>
                     </div>
                   </div>
                 );
@@ -3304,9 +3332,9 @@ ${trimmed}
                         {tr.timerMin}
                         <input type="number" min="0" value={step.timerMinutes || ''} onChange={(e) => setSteps((p) => p.map((x) => x.id === step.id ? { ...x, timerMinutes: e.target.value } : x))} className="w-16 rounded-lg border border-linen-200 bg-white px-2 py-1 text-xs" />
                       </label>
-                      <button type="button" disabled={i === 0} onClick={() => moveItem(setSteps, i, -1)} className="rounded-lg p-1.5 text-espresso-600 hover:bg-white disabled:opacity-30"><Icon name="ChevronUp" className="h-4 w-4" /></button>
-                      <button type="button" disabled={i === steps.length - 1} onClick={() => moveItem(setSteps, i, 1)} className="rounded-lg p-1.5 text-espresso-600 hover:bg-white disabled:opacity-30"><Icon name="ChevronDown" className="h-4 w-4" /></button>
-                      <button type="button" disabled={steps.length === 1} onClick={() => setSteps((p) => p.filter((x) => x.id !== step.id))} className="rounded-lg p-1.5 text-rose-600 hover:bg-rose-50 disabled:opacity-30"><Icon name="Trash2" className="h-4 w-4" /></button>
+                      <button type="button" disabled={i === 0} onClick={() => moveItem(setSteps, i, -1)} aria-label={lang === 'en' ? 'Move step up' : 'Перемістити крок вище'} className="rounded-lg p-1.5 text-espresso-600 hover:bg-white disabled:opacity-30"><Icon name="ChevronUp" className="h-4 w-4" /></button>
+                      <button type="button" disabled={i === steps.length - 1} onClick={() => moveItem(setSteps, i, 1)} aria-label={lang === 'en' ? 'Move step down' : 'Перемістити крок нижче'} className="rounded-lg p-1.5 text-espresso-600 hover:bg-white disabled:opacity-30"><Icon name="ChevronDown" className="h-4 w-4" /></button>
+                      <button type="button" disabled={steps.length === 1} onClick={() => setSteps((p) => p.filter((x) => x.id !== step.id))} aria-label={lang === 'en' ? 'Remove step' : 'Видалити крок'} className="rounded-lg p-1.5 text-rose-600 hover:bg-rose-50 disabled:opacity-30"><Icon name="Trash2" className="h-4 w-4" /></button>
                     </div>
                   </div>
                   <textarea rows={2} value={step.text} onChange={(e) => setSteps((p) => p.map((x) => x.id === step.id ? { ...x, text: e.target.value } : x))} placeholder={tr.stepPlaceholder} className="w-full rounded-xl border border-linen-200 bg-white px-3 py-2 text-sm" />
@@ -3440,7 +3468,7 @@ ${trimmed}
                         spellCheck={false}
                         className="min-h-[44px] w-full rounded-xl border border-linen-200 bg-linen-50/70 py-2.5 pl-3.5 pr-11 text-sm focus:border-terracotta-400 focus:bg-white focus:outline-none"
                       />
-                      <button type="button" onClick={() => setShowKey((v) => !v)} aria-label={showKey ? 'Hide key' : 'Show key'} className="absolute right-1.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-espresso-600 hover:bg-linen-100">
+                      <button type="button" onClick={() => setShowKey((v) => !v)} aria-label={showKey ? (lang === 'en' ? 'Hide API key' : 'Приховати ключ') : (lang === 'en' ? 'Show API key' : 'Показати ключ')} className="absolute right-1.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-espresso-600 hover:bg-linen-100">
                         <Icon name={showKey ? 'EyeOff' : 'Eye'} className="h-4 w-4" />
                       </button>
                     </div>
@@ -3549,21 +3577,22 @@ ${trimmed}
         const addManual = (e) => {
           e.preventDefault();
           if (!itemName.trim()) return;
-          setManualItems((p) => [{ id: `m-${Date.now()}`, name: itemName.trim(), amount: itemQty.trim(), unit: '', source: 'Побутові та інші товари', checked: false }, ...p]);
+          setManualItems((p) => [{ id: `m-${Date.now()}`, name: itemName.trim(), amount: itemQty.trim(), unit: '', source: lang === 'en' ? 'Household & extra items' : 'Побутові та додаткові товари', checked: false }, ...p]);
           setItemName(''); setItemQty('');
         };
 
         const copyList = async () => {
-          const lines = [`🛒 ${feastMenu.title || 'Список покупок'}`, ''];
+          const lines = [`🛒 ${feastMenu.title || tr.shoppingList}`, ''];
           mergedIngredients.forEach((i) => {
-            const m = [i.displayAmount, i.unit].filter(Boolean).join(' ');
+            const m = [i.displayAmount, trUnit(i.unit, lang)].filter(Boolean).join(' ');
             lines.push(`${checkedKeys[`auto:${i.key}`] ? '✅' : '⬜'} ${i.name}${m ? ` — ${m}` : ''}`);
           });
           manualItems.forEach((i) => {
-            const m = [i.amount, i.unit].filter(Boolean).join(' ');
+            const m = [i.amount, trUnit(i.unit, lang)].filter(Boolean).join(' ');
             lines.push(`${i.checked ? '✅' : '⬜'} ${i.name}${m ? ` — ${m}` : ''}`);
           });
-          try { await navigator.clipboard.writeText(lines.join('\n')); onNotify('Список покупок скопійовано!'); } catch {}
+          const copied = await copyTextToClipboard(lines.join('\n'));
+          onNotify(copied ? (lang === 'en' ? 'Shopping list copied!' : 'Список покупок скопійовано!') : (lang === 'en' ? 'Could not copy shopping list' : 'Не вдалося скопіювати список'));
         };
 
         const clearAll = () => {
@@ -3572,7 +3601,7 @@ ${trimmed}
           setCheckedKeys({});
           setFeastMenu((p) => ({ ...p, items: [] }));
           setConfirmClearAll(false);
-          onNotify('Список покупок повністю очищено');
+          onNotify(lang === 'en' ? 'Shopping list cleared' : 'Список покупок повністю очищено');
         };
 
         return (
@@ -3589,9 +3618,9 @@ ${trimmed}
                   <div className="flex items-center gap-2 rounded-2xl border border-linen-200 bg-white px-3.5 py-2">
                     <Icon name="Users" className="h-4 w-4 text-olive-600" />
                     <span className="text-xs font-medium text-espresso-600">{tr.guests}</span>
-                    <button type="button" onClick={() => setFeastMenu((p) => ({ ...p, guests: Math.max(1, (p.guests || 4) - 1) }))} className="flex h-6 w-6 items-center justify-center rounded-lg bg-linen-100"><Icon name="Minus" className="h-3 w-3" /></button>
+                    <button type="button" aria-label={lang === 'en' ? 'Decrease guests' : 'Зменшити кількість гостей'} onClick={() => setFeastMenu((p) => ({ ...p, guests: Math.max(1, (p.guests || 4) - 1) }))} className="flex h-6 w-6 items-center justify-center rounded-lg bg-linen-100"><Icon name="Minus" className="h-3 w-3" /></button>
                     <span className="min-w-[20px] text-center text-sm font-bold">{feastMenu.guests || 4}</span>
-                    <button type="button" onClick={() => setFeastMenu((p) => ({ ...p, guests: Math.min(50, (p.guests || 4) + 1) }))} className="flex h-6 w-6 items-center justify-center rounded-lg bg-linen-100"><Icon name="Plus" className="h-3 w-3" /></button>
+                    <button type="button" aria-label={lang === 'en' ? 'Increase guests' : 'Збільшити кількість гостей'} onClick={() => setFeastMenu((p) => ({ ...p, guests: Math.min(50, (p.guests || 4) + 1) }))} className="flex h-6 w-6 items-center justify-center rounded-lg bg-linen-100"><Icon name="Plus" className="h-3 w-3" /></button>
                   </div>
                   {planned.length > 0 && (
                     <button type="button" onClick={() => { setFeastMenu((p) => ({ ...p, items: p.items.map((x) => ({ ...x, servings: p.guests || 4 })) })); onNotify(lang === 'en' ? 'Servings scaled for guests' : 'Порції оновлено під кількість гостей'); }} className="rounded-2xl bg-olive-600 px-3.5 py-2.5 text-xs font-semibold text-white hover:bg-olive-700">
@@ -3731,7 +3760,7 @@ ${trimmed}
                                 </button>
                                 <div className="flex items-center gap-2">
                                   <span className="text-sm font-bold text-terracotta-600">{[item.amount, trUnit(item.unit, lang)].filter(Boolean).join(' ')}</span>
-                                  <button type="button" onClick={() => setManualItems((p) => p.filter((x) => x.id !== item.id))} className="p-1 text-espresso-600 hover:text-rose-600"><Icon name="Trash2" className="h-4 w-4" /></button>
+                                  <button type="button" aria-label={tr.delete} title={tr.delete} onClick={() => setManualItems((p) => p.filter((x) => x.id !== item.id))} className="p-1 text-espresso-600 hover:text-rose-600"><Icon name="Trash2" className="h-4 w-4" /></button>
                                 </div>
                               </li>
                             ))}
@@ -3775,11 +3804,11 @@ ${trimmed}
                         <button type="button" onClick={() => onOpenRecipe(recipe)} className="block w-full truncate text-left font-serif text-base font-bold hover:text-terracotta-600">{recipe.title}</button>
                         <div className="mt-2 flex items-center justify-between">
                           <div className="inline-flex items-center gap-1.5 rounded-xl bg-linen-100 px-2 py-1">
-                            <button type="button" onClick={() => setFeastMenu((p) => ({ ...p, items: p.items.map((x) => x.recipeId === recipe.id ? { ...x, servings: Math.max(1, x.servings - 1) } : x) }))} className="flex h-5 w-5 items-center justify-center rounded-md bg-white"><Icon name="Minus" className="h-3 w-3" /></button>
+                            <button type="button" aria-label={lang === 'en' ? 'Decrease servings' : 'Зменшити кількість порцій'} onClick={() => setFeastMenu((p) => ({ ...p, items: p.items.map((x) => x.recipeId === recipe.id ? { ...x, servings: Math.max(1, x.servings - 1) } : x) }))} className="flex h-5 w-5 items-center justify-center rounded-md bg-white"><Icon name="Minus" className="h-3 w-3" /></button>
                             <span className="px-1 text-xs font-semibold">{servings} {tr.servingsShort}</span>
-                            <button type="button" onClick={() => setFeastMenu((p) => ({ ...p, items: p.items.map((x) => x.recipeId === recipe.id ? { ...x, servings: Math.min(40, x.servings + 1) } : x) }))} className="flex h-5 w-5 items-center justify-center rounded-md bg-white"><Icon name="Plus" className="h-3 w-3" /></button>
+                            <button type="button" aria-label={lang === 'en' ? 'Increase servings' : 'Збільшити кількість порцій'} onClick={() => setFeastMenu((p) => ({ ...p, items: p.items.map((x) => x.recipeId === recipe.id ? { ...x, servings: Math.min(40, x.servings + 1) } : x) }))} className="flex h-5 w-5 items-center justify-center rounded-md bg-white"><Icon name="Plus" className="h-3 w-3" /></button>
                           </div>
-                          <button type="button" onClick={() => setFeastMenu((p) => ({ ...p, items: p.items.filter((x) => x.recipeId !== recipe.id) }))} className="rounded-lg p-1.5 text-espresso-600 hover:bg-rose-50 hover:text-rose-600">
+                          <button type="button" aria-label={lang === 'en' ? 'Remove from menu' : 'Прибрати з меню'} title={lang === 'en' ? 'Remove from menu' : 'Прибрати з меню'} onClick={() => setFeastMenu((p) => ({ ...p, items: p.items.filter((x) => x.recipeId !== recipe.id) }))} className="rounded-lg p-1.5 text-espresso-600 hover:bg-rose-50 hover:text-rose-600">
                             <Icon name="Trash2" className="h-4 w-4" />
                           </button>
                         </div>
@@ -3891,15 +3920,16 @@ ${trimmed}
               return (
                 recipe.title.toLowerCase().includes(q) ||
                 (recipe.description || '').toLowerCase().includes(q) ||
+                (recipe.tags || []).some((tg) => tg.toLowerCase().includes(q)) ||
                 matchedIngredients.length > 0
               );
             })
             .sort((a, b) => {
               if (sortBy === 'fastest') return (Number(a.recipe.cookTime) || 0) - (Number(b.recipe.cookTime) || 0);
-              if (sortBy === 'title') return a.recipe.title.localeCompare(b.recipe.title, 'uk');
+              if (sortBy === 'title') return a.recipe.title.localeCompare(b.recipe.title, lang === 'en' ? 'en' : 'uk');
               return new Date(b.recipe.createdAt || 0) - new Date(a.recipe.createdAt || 0);
             });
-        }, [recipes, category, onlyFav, search, sortBy, feastIds]);
+        }, [recipes, category, onlyFav, search, sortBy, feastIds, lang]);
 
         const categoryCounts = useMemo(() => {
           const c = {};
@@ -3912,10 +3942,10 @@ ${trimmed}
         const toggleFeast = (recipe, customServings) => {
           if (feastIds.has(recipe.id)) {
             setFeastMenu((p) => ({ ...p, items: p.items.filter((i) => i.recipeId !== recipe.id) }));
-            notify(`«${recipe.title}» прибрано зі святкового меню`);
+            notify(lang === 'en' ? `"${recipe.title}" removed from feast menu` : `«${recipe.title}» прибрано зі святкового меню`);
           } else {
             setFeastMenu((p) => ({ ...p, items: [...p.items, { recipeId: recipe.id, servings: customServings || p.guests || recipe.servings || 4 }] }));
-            notify(`«${recipe.title}» додано у святкове меню`);
+            notify(lang === 'en' ? `"${recipe.title}" added to feast menu` : `«${recipe.title}» додано у святкове меню`);
           }
         };
 
@@ -3944,24 +3974,24 @@ ${trimmed}
             try {
               const d = JSON.parse(ev.target.result);
               const raw = Array.isArray(d) ? d : d.recipes;
-              if (!Array.isArray(raw) || !raw.length) return notify('У файлі не знайдено рецептів');
+              if (!Array.isArray(raw) || !raw.length) return notify(lang === 'en' ? 'No recipes found in file' : 'У файлі не знайдено рецептів');
               const list = normalizeSavedRecipes(raw);
               if (mode === 'replace') {
                 setRecipes(list);
                 if (d.feastMenu?.items) setFeastMenu(d.feastMenu);
                 if (Array.isArray(d.recipeShoppingEntries)) setRecipeShoppingEntries(d.recipeShoppingEntries);
                 if (Array.isArray(d.manualShoppingItems)) setManualShopping(d.manualShoppingItems);
-                notify(`Базу оновлено: імпортовано ${list.length} рецептів`);
+                notify(lang === 'en' ? `Database replaced: imported ${fmtRecLoc(list.length, 'en')}` : `Базу оновлено: імпортовано ${fmtRecLoc(list.length, 'uk')}`);
               } else {
                 setRecipes((prev) => {
                   const map = new Map(prev.map((r) => [r.id, r]));
                   list.forEach((r) => map.set(r.id, r));
                   return Array.from(map.values());
                 });
-                notify(`Додано/оновлено ${list.length} рецептів`);
+                notify(lang === 'en' ? `Added/updated ${fmtRecLoc(list.length, 'en')}` : `Додано/оновлено ${fmtRecLoc(list.length, 'uk')}`);
               }
               setSettingsOpen(false);
-            } catch { notify('Помилка читання JSON'); }
+            } catch { notify(lang === 'en' ? 'Error reading JSON file' : 'Помилка читання JSON'); }
           };
           reader.readAsText(file);
         };
@@ -3970,7 +4000,7 @@ ${trimmed}
           <div className="pb-24 pb-nav-safe min-h-screen w-full max-w-full overflow-x-clip bg-linen-50 text-espresso-900">
             <Navigation
               activeTab={activeTab}
-              onTabChange={(t) => { setSelectedId(null); if (t !== 'add') setEditingRecipe(null); setActiveTab(t); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+              onTabChange={(t) => { setSelectedId(null); if (t !== 'add') { setEditingRecipe(null); setImportedDraft(null); } setActiveTab(t); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
               shoppingBadgeCount={badgeCount}
               feastCount={feastMenu.items.length}
               theme={theme}
@@ -4084,7 +4114,43 @@ ${trimmed}
                       ) : (
                         <section className="rounded-3xl border border-dashed border-linen-300 bg-white/80 px-6 py-14 text-center">
                           <h2 className="font-serif text-2xl font-bold">{tr.nothingFound}</h2>
-                          <p className="mt-2 text-sm text-espresso-600">{tr.emptyFilterDesc}</p>
+                          <p className="mx-auto mt-2 max-w-md text-sm text-espresso-600">
+                            {recipes.length === 0 ? tr.emptyBookDesc : tr.emptyFilterDesc}
+                          </p>
+                          <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+                            {recipes.length > 0 ? (
+                              <button
+                                type="button"
+                                onClick={() => { setSearch(''); setCategory('all'); setOnlyFav(false); }}
+                                className="min-h-[44px] rounded-2xl border border-linen-200 border-b-[3px] border-b-linen-300 bg-white px-5 py-2.5 text-sm font-bold text-espresso-800 shadow-soft transition-all active:translate-y-[2px] active:border-b hover:bg-linen-100"
+                              >
+                                {tr.resetFilters}
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setRecipes(INITIAL_RECIPES);
+                                  setFeastMenu(INITIAL_FEAST_MENU);
+                                  setRecipeShoppingEntries([]);
+                                  setCheckedShopping({});
+                                  notify(lang === 'en' ? 'Restored 4 starter recipes' : 'Відновлено 4 стартові рецепти');
+                                }}
+                                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border border-linen-200 bg-white px-5 py-2.5 text-sm font-semibold text-espresso-800 hover:bg-linen-100"
+                              >
+                                <Icon name="RotateCcw" className="h-4 w-4" />
+                                <span>{tr.restoreDemo}</span>
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => { setSelectedId(null); setEditingRecipe(null); setImportedDraft(null); setActiveTab('add'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+                              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border-b-[3px] border-b-terracotta-700 bg-terracotta-500 px-5 py-2.5 text-sm font-bold text-white shadow-soft transition-all active:translate-y-[2px] active:border-b hover:bg-terracotta-600"
+                            >
+                              <Icon name="Plus" className="h-4 w-4" />
+                              <span>{tr.addRecipe}</span>
+                            </button>
+                          </div>
                         </section>
                       )}
                     </div>
